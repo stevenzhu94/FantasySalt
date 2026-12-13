@@ -25,4 +25,8 @@ Use the **demo league** link on the start screen to try it without a Sleeper lea
 
 ## Deployment
 
-Every push to `master` runs the tests, builds the site, and publishes it to GitHub Pages at <https://stevenzhu94.github.io/FantasySalt/> via `.github/workflows/deploy.yml`. (One-time setup: in the repo's **Settings → Pages**, set **Source** to **GitHub Actions**.)
+Every push to `master` runs the tests, builds the site, and publishes it to GitHub Pages at <https://fantasysalt.com> via `.github/workflows/deploy.yml`. (One-time setup: in the repo's **Settings → Pages**, set **Source** to **GitHub Actions**.)
+
+The custom domain is set in **Settings → Pages → Custom domain**, not with a `CNAME` file, because Actions deploys ignore that file. DNS (at Porkbun) has four A records on the bare domain pointing to GitHub Pages (`185.199.108.153` through `185.199.111.153`), the matching AAAA records, and a `www` CNAME to `stevenzhu94.github.io`. HTTPS is enforced.
+
+`public/robots.txt` turns away AI-training scrapers and SEO crawlers while letting search engines in.

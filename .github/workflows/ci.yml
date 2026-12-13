@@ -1,8 +1,13 @@
 name: CI
 
-# Test and build every pull request. Deploying stays in deploy.yml (master only).
+# Test and build every pull request, and every commit that lands on develop.
+# master is only ever fast-forwarded to a develop commit, and its required
+# test-and-build check is satisfied by the run that commit already got here.
+# Deploying stays in deploy.yml (master only).
 on:
   pull_request:
+  push:
+    branches: [develop]
 
 permissions:
   contents: read

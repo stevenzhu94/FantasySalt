@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { leaguesForUser, type LeagueSummary } from "../sleeper";
 import { DEMO_LEAGUE_ID } from "../demo";
 import { storage } from "../storage";
-import { EspnError, findEspnLeague } from "../espn";
+import { EspnError, findEspnLeague, lastEspnLeague } from "../espn";
 
 const USER_KEY = "fantasysalt:user";
 const SOURCE_KEY = "fantasysalt:source";
@@ -17,6 +17,7 @@ export function Login({ onLeague, error }: { onLeague: (leagueId: string) => voi
   // The last username looked up on this device, so "Change league" goes straight to that user's leagues.
   const [source, setSource] = useState<Source>(() => (storage.get(SOURCE_KEY) === "espn" ? "espn" : "sleeper"));
   const [user, setUser] = useState<string | null>(() => storage.get(USER_KEY));
+  const [lastEspn] = useState(lastEspnLeague);
   const [query, setQuery] = useState("");
   const [leagues, setLeagues] = useState<LeagueSummary[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -125,6 +126,15 @@ export function Login({ onLeague, error }: { onLeague: (leagueId: string) => voi
             />
             <button type="submit" disabled={busy}>{busy ? "Looking…" : "Go"}</button>
           </form>
+          {lastEspn && (
+            <ul className="pick-list">
+              <li>
+                <button className="ghost" disabled={busy} onClick={() => openEspn(lastEspn.leagueId)}>
+                  {lastEspn.name} <span className="muted">Last opened</span>
+                </button>
+              </li>
+            </ul>
+          )}
         </>
       ) : user ? (
         <p className="muted">

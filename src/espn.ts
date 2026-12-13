@@ -1,4 +1,5 @@
 import type { Division, LeagueData, Team, Week } from "./types";
+import { storage } from "./storage";
 
 // ESPN's fantasy API is unofficial but public: leagues marked "viewable to public" can be read
 // from any browser with no login, and it sends CORS headers for any origin.
@@ -12,6 +13,26 @@ const FIRST_SUPPORTED_SEASON = 2018;
 const KEY = /^espn:(\d+):(\d{4})$/;
 export const isEspnKey = (key: string) => KEY.test(key);
 export const espnKey = (leagueId: string, season: number | string) => `espn:${leagueId}:${season}`;
+
+const LAST_KEY = "fantasysalt:espn";
+
+/**
+ * ESPN can't list a user's leagues the way Sleeper can, so the last ESPN league opened on this
+ * device is remembered (by league ID, not season) and offered again after "Change league".
+ */
+export function rememberEspnLeague(data: LeagueData) {
+  const match = data.leagueId.match(KEY);
+  if (match) storage.set(LAST_KEY, JSON.stringify({ leagueId: match[1], name: data.name }));
+}
+
+export function lastEspnLeague(): { leagueId: string; name: string } | null {
+  try {
+    const v = JSON.parse(storage.get(LAST_KEY) ?? "null");
+    return typeof v?.leagueId === "string" && /^\d+$/.test(v.leagueId) && typeof v.name === "string" ? v : null;
+  } catch {
+    return null;
+  }
+}
 
 export class EspnError extends Error {
   constructor(message: string, readonly status?: number) {

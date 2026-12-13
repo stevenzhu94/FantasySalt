@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { loadLeague } from "./league";
+import { rememberEspnLeague } from "./espn";
 import { DEMO_LEAGUE_ID, demoLeague } from "./demo";
 import { storage } from "./storage";
 import type { LeagueData } from "./types";
@@ -67,6 +68,7 @@ export default function App() {
         const saved = Number(storage.get(teamKey(d.leagueId)));
         const match = d.teams.find((t) => t.owner === prevOwner) ?? d.teams.find((t) => t.rosterId === saved);
         setData(d);
+        rememberEspnLeague(d);
         setMe(match?.rosterId ?? null);
         setSeasons((h) => (h.some((s) => s.leagueId === d.leagueId) ? h : d.history));
         setThrough(d.weeks.length ? d.weeks[d.weeks.length - 1].week : 0);

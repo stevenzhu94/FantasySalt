@@ -4,24 +4,23 @@ import { DEMO_LEAGUE_ID, demoLeague } from "./demo";
 import type { LeagueData } from "./types";
 import { Login } from "./components/Login";
 import { TeamPicker } from "./components/TeamPicker";
-import { MyTeam } from "./components/MyTeam";
+import { Overview } from "./components/Overview";
 import { Shakeup } from "./components/Shakeup";
 import { ScheduleSwap } from "./components/ScheduleSwap";
-import { RankFrequency } from "./components/RankFrequency";
-import { Summary } from "./components/Summary";
+import { Ranks, type RankView } from "./components/Ranks";
 import { Divisions } from "./components/Divisions";
 import { Avatar } from "./components/Avatar";
+import { Icon, type IconName } from "./components/Icon";
 
-const TABS = [
-  { id: "me", label: "My Team" },
-  { id: "shakeup", label: "Salt Shakeup" },
-  { id: "swap", label: "Schedule Swap" },
-  { id: "rank", label: "Weekly Rank" },
-  { id: "opp", label: "Opponent Rank" },
-  { id: "summary", label: "Rank Breakdown" },
-  { id: "divisions", label: "Divisions" },
-] as const;
-type Tab = (typeof TABS)[number]["id"];
+type Tab = "me" | "shakeup" | "swap" | "ranks" | "divisions";
+const TABS: readonly { id: Tab; label: string; short: string; icon: IconName }[] = [
+  { id: "me", label: "Overview", short: "Overview", icon: "overview" },
+  { id: "shakeup", label: "Salt Shakeup", short: "Shakeup", icon: "shakeup" },
+  { id: "swap", label: "Schedule Swap", short: "Swap", icon: "swap" },
+  { id: "ranks", label: "Ranks", short: "Ranks", icon: "ranks" },
+  { id: "divisions", label: "Divisions", short: "Divisions", icon: "divisions" },
+];
+type Theme = "light";
 
 const storage = {
   get(key: string) {
@@ -49,6 +48,19 @@ export default function App() {
   const [me, setMe] = useState<number | null>(null);
   const [through, setThrough] = useState(0);
   const [tab, setTab] = useState<Tab>("me");
+  const [rankView, setRankView] = useState<RankView>("weekly");
+  // index.html applies a saved light theme before first paint; this keeps it in sync after toggles.
+  const [theme, setTheme] = useState<Theme | null>(() => (storage.get("fantasysalt:theme") === "light" ? "light" : null));
+
+  useEffect(() => {
+    if (theme) document.documentElement.dataset.theme = theme;
+    else delete document.documentElement.dataset.theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#F5F6F8" : "#0D0F14");
+    storage.set("fantasysalt:theme", theme);
+  }, [theme]);
+
+  // Dark unless the user has switched to light; the system setting is ignored.
+  const toggleTheme = () => setTheme((t) => (t === "light" ? null : "light"));
 
   useEffect(() => {
     history.replaceState(null, "", leagueId ? `#${leagueId}` : location.pathname);
@@ -68,6 +80,8 @@ export default function App() {
         setMe(match?.rosterId ?? null);
         setSeasons((h) => (h.some((s) => s.leagueId === d.leagueId) ? h : d.history));
         setThrough(d.weeks.length ? d.weeks[d.weeks.length - 1].week : 0);
+        // A season without divisions has no Divisions tab to stay on.
+        if (!d.divisions.length) setTab((t) => (t === "divisions" ? "me" : t));
       },
       (e: Error) => {
         if (cancelled) return;
@@ -96,29 +110,42 @@ export default function App() {
 
   const loading = leagueId !== null && data?.leagueId !== leagueId;
   const myTeam = data?.teams.find((t) => t.rosterId === me);
+  const weekPicker = data && (
+    <label className="week-pick">
+      <span>Thru wk</span>
+      <select value={through} onChange={(e) => setThrough(Number(e.target.value))} aria-label="Through week">
+        {data.weeks.map((w) => <option key={w.week} value={w.week}>{w.week}</option>)}
+      </select>
+    </label>
+  );
 
   return (
     <div className="app">
       <header className="topbar">
-        <h1>🧂 Fantasy Salt</h1>
-        {data && !loading && (
-          <div className="league-meta">
-            <span className="league-name">{data.name}</span>
-            {seasons.length > 1 ? (
-              <select value={data.leagueId} onChange={(e) => setLeagueId(e.target.value)} aria-label="Season">
-                {seasons.map((s) => <option key={s.leagueId} value={s.leagueId}>{s.season}</option>)}
-              </select>
-            ) : (
-              <span className="muted">{data.season}</span>
-            )}
-            {myTeam && (
-              <button className="ghost me-chip" onClick={() => pickTeam(null)} title="Switch team">
-                <Avatar team={myTeam} size={22} /> {myTeam.name}
-              </button>
-            )}
-            <button className="link" onClick={signOut}>Change league</button>
-          </div>
-        )}
+        <h1><Icon name="salt" size={22} /> Fantasy Salt</h1>
+        <div className="league-meta">
+          {data && !loading && (
+            <>
+              <span className="league-name">{data.name}</span>
+              {seasons.length > 1 ? (
+                <select value={data.leagueId} onChange={(e) => setLeagueId(e.target.value)} aria-label="Season">
+                  {seasons.map((s) => <option key={s.leagueId} value={s.leagueId}>{s.season}</option>)}
+                </select>
+              ) : (
+                <span className="muted">{data.season}</span>
+              )}
+              {myTeam && (
+                <button className="ghost me-chip" onClick={() => pickTeam(null)} title="Switch team" aria-label={`Switch team (${myTeam.name})`}>
+                  <Avatar team={myTeam} size={24} /> <span className="hide-sm">{myTeam.name}</span>
+                </button>
+              )}
+              <button className="link" onClick={signOut}>Change league</button>
+            </>
+          )}
+        </div>
+        <button className="icon-btn theme-btn" onClick={toggleTheme} aria-label="Toggle light and dark theme" title="Toggle theme">
+          <Icon name={theme === "light" ? "moon" : "sun"} size={18} />
+        </button>
       </header>
 
       <main>
@@ -133,31 +160,29 @@ export default function App() {
             </div>
           ) : (
             <>
-              <nav className="tabs" role="tablist">
+              <div className="view-bar">
+              <nav className="views" aria-label="Views">
                 {TABS.filter((t) => t.id !== "divisions" || data.divisions.length > 0).map((t) => (
                   <button
                     key={t.id}
-                    role="tab"
-                    aria-selected={tab === t.id}
+                    aria-current={tab === t.id ? "page" : undefined}
                     className={tab === t.id ? "active" : ""}
-                    onClick={() => setTab(t.id)}
+                    onClick={() => { setTab(t.id); window.scrollTo({ top: 0 }); }}
                   >
-                    {t.label}
+                    <Icon name={t.icon} size={22} />
+                    <span className="label-long">{t.label}</span>
+                    <span className="label-short">{t.short}</span>
                   </button>
                 ))}
-                <label className="through">
-                  Through week
-                  <select value={through} onChange={(e) => setThrough(Number(e.target.value))}>
-                    {data.weeks.map((w) => <option key={w.week} value={w.week}>{w.week}</option>)}
-                  </select>
-                </label>
               </nav>
-              {tab === "me" && <MyTeam teams={data.teams} weeks={weeks} me={me} />}
+              {tab !== "me" && weekPicker}
+              </div>
+              {tab === "me" && (
+                <Overview teams={data.teams} weeks={weeks} me={me} league={`${data.name} · ${data.season}`} weekPicker={weekPicker} />
+              )}
               {tab === "shakeup" && <Shakeup teams={data.teams} weeks={weeks} divisions={data.divisions} me={me} />}
               {tab === "swap" && <ScheduleSwap teams={data.teams} weeks={weeks} me={me} />}
-              {tab === "rank" && <RankFrequency teams={data.teams} weeks={weeks} me={me} />}
-              {tab === "opp" && <RankFrequency teams={data.teams} weeks={weeks} me={me} ofOpponent />}
-              {tab === "summary" && <Summary teams={data.teams} weeks={weeks} me={me} />}
+              {tab === "ranks" && <Ranks teams={data.teams} weeks={weeks} me={me} view={rankView} onView={setRankView} />}
               {tab === "divisions" && data.divisions.length > 0 && (
                 <Divisions teams={data.teams} weeks={weeks} divisions={data.divisions} me={me} />
               )}

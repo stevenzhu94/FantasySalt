@@ -1,0 +1,31 @@
+name: CI
+
+# Test and build every pull request, and every commit that lands on develop.
+# master is only ever fast-forwarded to a develop commit, and its required
+# test-and-build check is satisfied by the run that commit already got here.
+# Deploying stays in deploy.yml (master only).
+on:
+  pull_request:
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+# A new push to the same PR cancels the run it replaces.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

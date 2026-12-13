@@ -1,5 +1,5 @@
-import { describe, expect, test } from "vitest";
-import { benchPoints, espnLogo, isEspnKey, parseEspnInput, toLeagueData, type EspnLeague, type EspnMatchup } from "./espn";
+import { describe, expect, test, vi } from "vitest";
+import { benchPoints, espnLogo, isEspnKey, lastEspnLeague, rememberEspnLeague, parseEspnInput, toLeagueData, type EspnLeague, type EspnMatchup } from "./espn";
 
 const side = (teamId: number, totalPoints: number, bench: number[] = []) => ({
   teamId,
@@ -132,4 +132,25 @@ describe("toLeagueData", () => {
     expect(d.divisions).toEqual([{ id: 1, name: "East" }, { id: 2, name: "West" }]);
     expect(d.teams.map((t) => t.division)).toEqual([1, 2, 1, 1]);
   });
+});
+
+test("remembers the last ESPN league by ID, not season, and ignores Sleeper leagues", () => {
+  const store = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => store.set(k, v),
+    removeItem: (k: string) => store.delete(k),
+  });
+  try {
+    expect(lastEspnLeague()).toBeNull();
+    const data = toLeagueData(league(), new Map());
+    rememberEspnLeague(data);
+    expect(lastEspnLeague()).toEqual({ leagueId: "4242", name: "Test League" });
+    rememberEspnLeague({ ...data, leagueId: "1048372951234567890", name: "A Sleeper league" });
+    expect(lastEspnLeague()).toEqual({ leagueId: "4242", name: "Test League" });
+    store.set("fantasysalt:espn", "{not json");
+    expect(lastEspnLeague()).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

@@ -1,0 +1,135 @@
+import { describe, expect, test } from "vitest";
+import { benchPoints, espnLogo, isEspnKey, parseEspnInput, toLeagueData, type EspnLeague, type EspnMatchup } from "./espn";
+
+const side = (teamId: number, totalPoints: number, bench: number[] = []) => ({
+  teamId,
+  totalPoints,
+  rosterForCurrentScoringPeriod: {
+    entries: [
+      { lineupSlotId: 0, playerPoolEntry: { appliedStatTotal: totalPoints } },
+      ...bench.map((pts) => ({ lineupSlotId: 20, playerPoolEntry: { appliedStatTotal: pts } })),
+      // IR doesn't count toward bench points.
+      { lineupSlotId: 21, playerPoolEntry: { appliedStatTotal: 99 } },
+    ],
+  },
+});
+
+const matchup = (period: number, home: number, away: number | null, winner: EspnMatchup["winner"] = "HOME", tier = "NONE"): EspnMatchup => ({
+  matchupPeriodId: period,
+  playoffTierType: tier,
+  winner,
+  home: { teamId: home, totalPoints: 100 + home },
+  away: away === null ? undefined : { teamId: away, totalPoints: 100 + away },
+});
+
+function league(overrides: Partial<EspnLeague> = {}): EspnLeague {
+  return {
+    id: 4242,
+    seasonId: 2025,
+    settings: { name: "Test League", scheduleSettings: { matchupPeriodCount: 3, divisions: [{ id: 0, name: "Only" }] } },
+    status: { previousSeasons: [2023, 2024] },
+    teams: [
+      { id: 1, name: "Alpha", primaryOwner: "{A}", logo: "https://g.espncdn.com/lm-static/a.svg", divisionId: 0 },
+      { id: 2, location: "Old", nickname: "Style", logo: "https://random-site.example/logo.png", primaryOwner: "{B}", divisionId: 0 },
+      { id: 3, abbrev: "CCC", primaryOwner: "{C}", divisionId: 0 },
+      { id: 4, name: "Delta", divisionId: 0 },
+    ],
+    members: [
+      { id: "{A}", displayName: "alpha_owner" },
+      { id: "{B}", firstName: "Bea", lastName: "Bee" },
+      { id: "{C}", displayName: "" , firstName: "Cee" },
+    ],
+    schedule: [
+      matchup(1, 1, 2), matchup(1, 3, 4),
+      matchup(2, 1, 3, "TIE"), matchup(2, 2, null),
+      // Week 3 is still being played.
+      matchup(3, 1, 4), matchup(3, 2, 3, "UNDECIDED"),
+      // Playoffs are left out.
+      matchup(4, 1, 2, "HOME", "WINNERS_BRACKET"),
+    ],
+    ...overrides,
+  };
+}
+
+describe("parseEspnInput", () => {
+  test("bare IDs and league links", () => {
+    expect(parseEspnInput(" 899513 ")).toEqual({ leagueId: "899513" });
+    expect(parseEspnInput("https://fantasy.espn.com/football/league?leagueId=899513&seasonId=2024")).toEqual({ leagueId: "899513", season: 2024 });
+    expect(parseEspnInput("https://fantasy.espn.com/football/team?seasonId=2025&leagueId=12&teamId=3")).toEqual({ leagueId: "12", season: 2025 });
+    expect(parseEspnInput("https://fantasy.espn.com/football/league?leagueId=77")).toEqual({ leagueId: "77", season: undefined });
+    expect(parseEspnInput("some username")).toBeNull();
+  });
+
+  test("keys tell ESPN leagues apart from Sleeper IDs", () => {
+    expect(isEspnKey("espn:899513:2025")).toBe(true);
+    expect(isEspnKey("1048372951234567890")).toBe(false);
+  });
+});
+
+test("only ESPN CDN logos are used", () => {
+  expect(espnLogo("https://g.espncdn.com/lm-static/x.svg")).toBe("https://g.espncdn.com/lm-static/x.svg");
+  expect(espnLogo("https://mystique-api.fantasy.espncdn.com/x.png")).not.toBeNull();
+  expect(espnLogo("https://www.officialwebnews.com/x.jpg")).toBeNull();
+  expect(espnLogo("https://espncdn.com.evil.example/x.png")).toBeNull();
+  expect(espnLogo("http://g.espncdn.com/x.svg")).toBeNull();
+  expect(espnLogo("not a url")).toBeNull();
+  expect(espnLogo(undefined)).toBeNull();
+});
+
+describe("benchPoints", () => {
+  test("sums bench slots only, for both teams, and skips byes", () => {
+    const m: EspnMatchup[] = [
+      { matchupPeriodId: 1, playoffTierType: "NONE", winner: "HOME", home: side(1, 100, [10, 5.5]), away: side(2, 90, [3]) },
+      { matchupPeriodId: 1, playoffTierType: "NONE", winner: "HOME", home: side(3, 80, []) },
+    ];
+    expect(benchPoints(m)).toEqual({ 1: 15.5, 2: 3, 3: 0 });
+  });
+});
+
+describe("toLeagueData", () => {
+  const data = toLeagueData(league(), new Map([[1, { 1: 12.345, 2: 7 }]]), [2025, 2024]);
+
+  test("teams use the best name and owner ESPN has", () => {
+    expect(data.teams.map((t) => [t.name, t.owner, t.avatar])).toEqual([
+      ["Alpha", "alpha_owner", "https://g.espncdn.com/lm-static/a.svg"],
+      ["Old Style", "Bea Bee", null],
+      ["CCC", "Cee", null],
+      ["Delta", "Unknown owner", null],
+    ]);
+  });
+
+  test("a single division means no divisions", () => {
+    expect(data.divisions).toEqual([]);
+    expect(data.teams.every((t) => t.division === undefined)).toBe(true);
+  });
+
+  test("only finished regular-season weeks count", () => {
+    expect(data.weeks.map((w) => w.week)).toEqual([1, 2]);
+    expect(data.weeks[0]).toEqual({
+      week: 1,
+      scores: { 1: 101, 2: 102, 3: 103, 4: 104 },
+      bench: { 1: 12.35, 2: 7 },
+      opponents: { 1: 2, 2: 1, 3: 4, 4: 3 },
+    });
+    // Team 2 had a bye: it scored but had no opponent.
+    expect(data.weeks[1].scores[2]).toBe(102);
+    expect(data.weeks[1].opponents[2]).toBeUndefined();
+  });
+
+  test("league and seasons are keyed for ESPN", () => {
+    expect(data.leagueId).toBe("espn:4242:2025");
+    expect(data.history).toEqual([
+      { leagueId: "espn:4242:2025", season: "2025" },
+      { leagueId: "espn:4242:2024", season: "2024" },
+    ]);
+  });
+
+  test("multiple divisions are numbered from 1", () => {
+    const l = league();
+    l.settings.scheduleSettings.divisions = [{ id: 0, name: "East" }, { id: 1, name: "West" }];
+    l.teams[1].divisionId = 1;
+    const d = toLeagueData(l, new Map());
+    expect(d.divisions).toEqual([{ id: 1, name: "East" }, { id: 2, name: "West" }]);
+    expect(d.teams.map((t) => t.division)).toEqual([1, 2, 1, 1]);
+  });
+});

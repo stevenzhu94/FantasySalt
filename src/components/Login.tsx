@@ -2,11 +2,20 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { leaguesForUser, type LeagueSummary } from "../sleeper";
 import { DEMO_LEAGUE_ID } from "../demo";
 import { storage } from "../storage";
+import { EspnError, findEspnLeague } from "../espn";
 
 const USER_KEY = "fantasysalt:user";
+const SOURCE_KEY = "fantasysalt:source";
+
+type Source = "sleeper" | "espn";
+const SOURCES: readonly { id: Source; label: string }[] = [
+  { id: "sleeper", label: "Sleeper" },
+  { id: "espn", label: "ESPN" },
+];
 
 export function Login({ onLeague, error }: { onLeague: (leagueId: string) => void; error?: string }) {
   // The last username looked up on this device, so "Change league" goes straight to that user's leagues.
+  const [source, setSource] = useState<Source>(() => (storage.get(SOURCE_KEY) === "espn" ? "espn" : "sleeper"));
   const [user, setUser] = useState<string | null>(() => storage.get(USER_KEY));
   const [query, setQuery] = useState("");
   const [leagues, setLeagues] = useState<LeagueSummary[] | null>(null);
@@ -38,14 +47,43 @@ export function Login({ onLeague, error }: { onLeague: (leagueId: string) => voi
   }
 
   useEffect(() => {
-    if (user) lookUp(user, false);
+    if (user && source === "sleeper") lookUp(user, false);
     // Only on mount: later lookups are started by the form.
   }, []);
+
+  function pickSource(next: Source) {
+    if (next === source) return;
+    lookupId.current++;
+    setBusy(false);
+    setSource(next);
+    storage.set(SOURCE_KEY, next === "sleeper" ? null : next);
+    setQuery("");
+    setLookupError(undefined);
+    // Back on Sleeper with a remembered user whose leagues weren't loaded (or the load was abandoned).
+    if (next === "sleeper" && user && !leagues) lookUp(user, false);
+  }
+
+  async function openEspn(input: string) {
+    const id = ++lookupId.current;
+    setBusy(true);
+    setLookupError(undefined);
+    try {
+      const league = await findEspnLeague(input);
+      if (id === lookupId.current) onLeague(league.leagueId);
+    } catch (e) {
+      if (id !== lookupId.current) return;
+      setLookupError(e instanceof EspnError ? e.message : "Couldn't reach ESPN. Check your connection and try again.");
+    } finally {
+      if (id === lookupId.current) setBusy(false);
+    }
+  }
 
   function submit(e: FormEvent) {
     e.preventDefault();
     const q = query.trim();
     if (!q) return;
+    // A pasted ESPN link works from either tab.
+    if (source === "espn" || /espn\.com/i.test(q)) return void openEspn(q);
     // Sleeper league IDs are long numeric strings; anything else is a username.
     if (/^\d{10,}$/.test(q)) return onLeague(q);
     lookUp(q, true);
@@ -63,7 +101,32 @@ export function Login({ onLeague, error }: { onLeague: (leagueId: string) => voi
   return (
     <div className="card login">
       <h2>Find your league</h2>
-      {user ? (
+      <div className="segmented source-pick" role="group" aria-label="League site">
+        {SOURCES.map((s) => (
+          <button key={s.id} className={source === s.id ? "active" : ""} aria-pressed={source === s.id} onClick={() => pickSource(s.id)}>
+            {s.label}
+          </button>
+        ))}
+      </div>
+      {source === "espn" ? (
+        <>
+          <p className="muted">
+            Enter your ESPN league ID, or paste the link to your league page. The league must be public: in ESPN, a
+            league manager can turn on <em>Make league viewable to public</em> in the league settings.
+          </p>
+          <form onSubmit={submit} className="row">
+            <input
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="ESPN league ID or link"
+              aria-label="ESPN league ID or link"
+              inputMode="url"
+            />
+            <button type="submit" disabled={busy}>{busy ? "Looking…" : "Go"}</button>
+          </form>
+        </>
+      ) : user ? (
         <p className="muted">
           Showing leagues for <strong>{user}</strong>.{" "}
           <button className="link" onClick={forgetUser}>Use a different username</button>
@@ -83,9 +146,9 @@ export function Login({ onLeague, error }: { onLeague: (leagueId: string) => voi
           </form>
         </>
       )}
-      {user && busy && <p className="muted">Loading leagues…</p>}
+      {source === "sleeper" && user && busy && <p className="muted">Loading leagues…</p>}
       {(lookupError || error) && <p className="error">{lookupError || error}</p>}
-      {leagues && leagues.length > 0 && (
+      {source === "sleeper" && leagues && leagues.length > 0 && (
         <ul className="pick-list">
           {leagues.map((l) => (
             <li key={l.leagueId}>

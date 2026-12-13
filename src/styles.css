@@ -530,3 +530,4 @@ button.sort { background: none; color: inherit; padding: 0; min-height: 0; font-
   .sheet { animation: none; }
   .mini-bar, .shakeup-card tbody tr { transition: none; }
 }
+.source-pick { margin-bottom: 12px; }

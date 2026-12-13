@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { loadLeague } from "./sleeper";
+import { loadLeague } from "./league";
 import { DEMO_LEAGUE_ID, demoLeague } from "./demo";
 import { storage } from "./storage";
 import type { LeagueData } from "./types";

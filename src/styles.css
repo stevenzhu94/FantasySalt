@@ -21,8 +21,6 @@
   --loss-fill: #E8742A;
   --win-bg: #172A4A;
   --loss-bg: #3A2416;
-  --win-hover: #24457A;
-  --loss-hover: #5A3418;
   --shadow: none;
   /* Controls (buttons, switches, active tabs) use ink, so orange only ever means "salty". */
   --action: var(--ink);
@@ -55,8 +53,6 @@
   --loss-fill: #E0661A;
   --win-bg: #DCE8FD;
   --loss-bg: #FDE7D6;
-  --win-hover: #B9D1FB;
-  --loss-hover: #F9C9A4;
   --shadow: 0 1px 2px rgba(18, 21, 28, 0.05);
 }
 
@@ -260,47 +256,51 @@ th, td { padding: 6px 10px; text-align: center; white-space: nowrap; }
 .seed-name { overflow-wrap: anywhere; }
 button.sort { background: none; color: inherit; padding: 0; min-height: 0; font-weight: 600; border-radius: 0; }
 
-.shakeup-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 12px;
+/* Shakeup and Swap: one row per team with a wins/ties/losses bar (RecordBars), plus a luck chart. */
+.rb-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 12px 24px; align-items: start; }
+.rb-layout > div > .rb-section:first-child { margin-top: 0; }
+.view-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.verdict { padding: 14px 16px; margin-bottom: 10px; }
+.verdict-line { margin: 0; font-size: 1.05rem; }
+.verdict strong { white-space: nowrap; }
+.verdict-sub { margin: 6px 0 0; }
+.rb-section { margin: 24px 0 2px; }
+.rb-section + p { margin: 0 0 8px; }
+.rb-legend { margin: 0 0 8px; flex-wrap: wrap; row-gap: 4px; }
+.rb-legend span { white-space: nowrap; }
+/* Focus lands here after picking a team lower down; it only needs a visible ring for keyboard users. */
+.verdict:focus { outline: none; }
+.verdict:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.record-bars { list-style: none; margin: 0; padding: 0; }
+.record-bars li + li { border-top: 1px solid var(--line); }
+.record-bars li.mark { box-shadow: inset 4px 0 0 var(--mine); }
+.record-bars li.mark .rb-name { font-weight: 700; }
+.rb-row {
+  display: grid; grid-template-columns: minmax(90px, 200px) 1fr 64px; align-items: center; gap: 12px;
+  width: 100%; min-height: 44px; padding: 8px 14px; background: none; color: inherit; text-align: left;
+  border-radius: 0; font: inherit; font-weight: 400;
 }
-.shakeup-card { padding: 8px; }
-/* Fixed layout keeps the table inside the card; long team names wrap instead of widening it. */
-.shakeup-card table { table-layout: fixed; }
-.shakeup-card th, .shakeup-card td { white-space: normal; overflow-wrap: anywhere; }
-.shakeup-card th:not(.left) { width: 2.75em; padding-left: 4px; padding-right: 4px; }
-.shakeup-card td:not(.left) { padding-left: 4px; padding-right: 4px; }
-.shakeup-card td { padding-top: 9px; padding-bottom: 9px; }
-.shakeup-card.mine { border: 2px solid var(--mine); }
-.shakeup-card thead th { font-size: 0.8rem; color: var(--muted); }
-.shakeup-card thead th.left { font-size: 1.05rem; color: var(--ink); font-family: var(--display); }
-.shakeup-card td { border-top: 1px solid var(--line); }
-/* Row tint: base color always visible, a stronger color slides in from the left on hover. */
-.shakeup-card tbody tr {
-  --row-bg: transparent;
-  --row-hover: var(--raised);
-  --skew: 100deg;
-  background-color: var(--row-bg);
-  background-image: linear-gradient(var(--skew), var(--row-hover) 65%, transparent 100%);
-  background-repeat: no-repeat;
-  background-size: 250% 100%;
-  background-position: 100% center; /* parked off to the right: only the transparent half shows */
-  transition: background-position 0.4s ease-in-out;
-}
-.shakeup-card tbody tr:hover { background-position: 0% center; }
-.shakeup-card tr.win  { --row-bg: var(--win-bg);  --row-hover: var(--win-hover); }
-.shakeup-card tr.loss { --row-bg: var(--loss-bg); --row-hover: var(--loss-hover); }
-.shakeup-card tr.total td { font-weight: 700; border-top: 2px solid var(--ink); }
-.shakeup-card tbody tr.pick { cursor: pointer; }
-.shakeup-card tbody tr.pick:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; }
+button.rb-row { cursor: pointer; }
+button.rb-row:hover { background: var(--raised); }
+button.rb-row:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; }
+.rb-name { min-width: 0; overflow-wrap: anywhere; }
+.rb-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--raised); position: relative; }
+/* Tick at .500 so a winning matchup reads at a glance. */
+.rb-bar::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: var(--bg); }
+.rb-win { background: var(--win-fill); }
+.rb-tie { background: color-mix(in oklab, var(--muted) 55%, transparent); }
+.rb-loss { background: var(--loss-fill); }
+.rb-rec { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.luck-bar { position: relative; height: 12px; }
+.luck-bar::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); }
+.luck-bar span { position: absolute; top: 0; bottom: 0; }
+.luck-neg { right: 50%; background: var(--loss-fill); border-radius: 6px 0 0 6px; }
+.luck-pos { left: 50%; background: var(--win-fill); border-radius: 0 6px 6px 0; }
 
 .stat-value { font-family: var(--display); font-size: 2rem; font-weight: 700; margin: 2px 0 4px; }
 
 .section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .section-head p { margin: 0; }
-.division-group + .division-group { margin-top: 20px; }
-.division-group h3 { margin: 0 0 8px; }
 
 /* Divisions: a comparison (divisions as columns, each stat labeled above its values) and one standings list. */
 .div-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 20px; align-items: start; }
@@ -537,6 +537,8 @@ button.sort { background: none; color: inherit; padding: 0; min-height: 0; font-
 
 /* ---- Phones ---- */
 @media (max-width: 640px) {
+  .rb-row { grid-template-columns: minmax(70px, 36%) 1fr auto; gap: 8px; padding: 8px 12px; }
+  .view-controls { width: 100%; }
   .rank-cards { grid-template-columns: 1fr; gap: 8px; }
   .div-metric .stat-value { font-size: 1.25rem; }
   .div-compare-name { font-size: 0.9rem; }
@@ -601,6 +603,6 @@ button.sort { background: none; color: inherit; padding: 0; min-height: 0; font-
 @keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .sheet { animation: none; }
-  .mini-bar, .shakeup-card tbody tr { transition: none; }
+  .mini-bar { transition: none; }
 }
 .source-pick { margin-bottom: 12px; }

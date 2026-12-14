@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { flat, items, isYahooKey, toTeams, toWeek, yahooLogo } from "./yahoo";
+import { errorDetail, flat, items, isYahooKey, toTeams, toWeek, yahooLogo } from "./yahoo";
 
 // Shapes follow Yahoo's JSON: numbered collections with a count, and resources as arrays of
 // one-key objects with the metadata nested one array deeper.
@@ -90,4 +90,11 @@ describe("toWeek", () => {
     expect(toWeek(15, scoreboard(matchup([1, 10], [2, 20], "postevent", "1")))).toBeNull();
     expect(toWeek(1, { "0": { matchups: { count: 0 } } })).toBeNull();
   });
+});
+
+test("errorDetail reads Yahoo's reason from JSON, XML or plain text", () => {
+  expect(errorDetail('{"error":{"lang":"en-US","description":"Please provide valid credentials."}}')).toBe("Please provide valid credentials.");
+  expect(errorDetail('<?xml version="1.0"?><error><description>You are not allowed to view this page.</description></error>')).toBe("You are not allowed to view this page.");
+  expect(errorDetail("<html><body><h1>Forbidden</h1></body></html>")).toBe("Forbidden");
+  expect(errorDetail("")).toBe("");
 });

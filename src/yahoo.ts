@@ -61,10 +61,27 @@ async function get(path: string): Promise<any> {
     throw new YahooSignedOut();
   }
   if (res.status === 429) throw new Error("Too many Yahoo requests at once. Please wait a minute and try again.");
-  // Not a member of this league, or a sign-in without Fantasy Sports access.
-  if (res.status === 403) throw new Error("Yahoo didn't allow access (403). If this is your league, sign out of Yahoo and sign in again.");
-  if (!res.ok) throw new Error(`Yahoo request failed (${res.status})`);
+  if (!res.ok) {
+    const why = errorDetail(await res.text().catch(() => ""));
+    const status = why ? `${res.status}: ${why}` : String(res.status);
+    // Not a member of this league, or a sign-in without Fantasy Sports access.
+    if (res.status === 403) throw new Error(`Yahoo didn't allow access (${status}). If this is your league, sign out of Yahoo and sign in again.`);
+    throw new Error(`Yahoo request failed (${status})`);
+  }
   return (await res.json()).fantasy_content;
+}
+
+/** Yahoo's reason for an error, from its JSON ({ error: { description } }) or XML/HTML body. */
+export function errorDetail(body: string): string {
+  try {
+    const e = JSON.parse(body)?.error;
+    const d = typeof e === "string" ? e : e?.description;
+    if (typeof d === "string" && d.trim()) return d.trim().slice(0, 200);
+  } catch {
+    // Not JSON.
+  }
+  const desc = body.match(/<description>([\s\S]*?)<\/description>/i)?.[1];
+  return (desc ?? body).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
 }
 
 // Yahoo's JSON is awkward: collections are objects keyed "0", "1", … plus "count", and each

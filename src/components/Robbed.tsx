@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { robbed, type RobbedRow } from "../stats";
+import { playoffSpots, robbed, type RobbedRow } from "../stats";
 import type { Team, Week } from "../types";
 
 type Verdict = { label: string; cls: "win" | "loss" | "" };
@@ -16,11 +16,6 @@ function verdict(row: RobbedRow, spots: number, schedules: number): Verdict {
 const madeCount = (row: RobbedRow, spots: number) => Object.values(row.seeds).filter((s) => s <= spots).length;
 
 /** The league's playoff size, or a common default when the site didn't say. */
-function defaultSpots(teams: number, fromLeague?: number) {
-  if (fromLeague && fromLeague >= 1 && fromLeague < teams) return fromLeague;
-  return Math.max(1, Math.min(teams - 1, teams >= 12 ? 6 : 4));
-}
-
 export function Robbed({
   teams, weeks, me, playoffTeams,
 }: {
@@ -30,7 +25,7 @@ export function Robbed({
   playoffTeams?: number;
 }) {
   const rows = useMemo(() => robbed(teams, weeks), [teams, weeks]);
-  const [spots, setSpots] = useState(() => defaultSpots(teams.length, playoffTeams));
+  const [spots, setSpots] = useState(() => playoffSpots(teams.length, playoffTeams));
   const names = new Map(teams.map((t) => [t.rosterId, t.name]));
   const n = teams.length;
   const sorted = [...rows].sort((a, b) => madeCount(b, spots) - madeCount(a, spots) || a.actualSeed - b.actualSeed);

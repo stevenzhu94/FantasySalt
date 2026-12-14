@@ -18,6 +18,8 @@ export interface Week {
   scores: Record<number, number>;
   /** rosterId -> total points scored by players who weren't started. */
   bench: Record<number, number>;
+  /** rosterId -> starters (including empty starting slots) who scored zero or less. Absent for Yahoo. */
+  ghosts?: Record<number, number>;
   /** rosterId -> opponent rosterId (absent on a bye). */
   opponents: Record<number, number>;
 }

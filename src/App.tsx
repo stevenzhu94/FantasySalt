@@ -8,22 +8,20 @@ import type { LeagueData } from "./types";
 import { Landing } from "./components/Landing";
 import { TeamPicker } from "./components/TeamPicker";
 import { Overview } from "./components/Overview";
-import { Shakeup } from "./components/Shakeup";
-import { ScheduleSwap } from "./components/ScheduleSwap";
-import { Robbed } from "./components/Robbed";
+import { WhatIf, type WhatIfView } from "./components/WhatIf";
+import { Awards } from "./components/Awards";
 import { Ranks, type RankView } from "./components/Ranks";
-import { Divisions } from "./components/Divisions";
+import { Robbed } from "./components/Robbed";
 import { Avatar } from "./components/Avatar";
 import { Icon, type IconName } from "./components/Icon";
 
-type Tab = "me" | "shakeup" | "swap" | "robbed" | "ranks" | "divisions";
+type Tab = "me" | "whatif" | "robbed" | "awards" | "ranks";
 const TABS: readonly { id: Tab; label: string; short: string; icon: IconName }[] = [
   { id: "me", label: "Overview", short: "Overview", icon: "overview" },
-  { id: "shakeup", label: "Salt Shakeup", short: "Shakeup", icon: "shakeup" },
-  { id: "swap", label: "Schedule Swap", short: "Swap", icon: "swap" },
+  { id: "whatif", label: "What If", short: "What If", icon: "swap" },
   { id: "robbed", label: "Robbed", short: "Robbed", icon: "trophy" },
+  { id: "awards", label: "Awards", short: "Awards", icon: "medal" },
   { id: "ranks", label: "Ranks", short: "Ranks", icon: "ranks" },
-  { id: "divisions", label: "Divisions", short: "Divisions", icon: "divisions" },
 ];
 type Theme = "light";
 
@@ -43,6 +41,7 @@ export default function App({ yahooError }: { yahooError?: string }) {
   const [through, setThrough] = useState(0);
   const [tab, setTab] = useState<Tab>("me");
   const [rankView, setRankView] = useState<RankView>("weekly");
+  const [whatIfView, setWhatIfView] = useState<WhatIfView>("swap");
   // index.html applies a saved light theme before first paint; this keeps it in sync after toggles.
   const [theme, setTheme] = useState<Theme | null>(() => (storage.get("fantasysalt:theme") === "light" ? "light" : null));
 
@@ -75,8 +74,8 @@ export default function App({ yahooError }: { yahooError?: string }) {
         setMe(match?.rosterId ?? null);
         setSeasons((h) => (h.some((s) => s.leagueId === d.leagueId) ? h : d.history));
         setThrough(d.weeks.length ? d.weeks[d.weeks.length - 1].week : 0);
-        // A season without divisions has no Divisions tab to stay on.
-        if (!d.divisions.length) setTab((t) => (t === "divisions" ? "me" : t));
+        // A season without divisions has no Divisions view to stay on.
+        if (!d.divisions.length) setRankView((v) => (v === "divisions" ? "weekly" : v));
       },
       (e: Error) => {
         if (cancelled) return;
@@ -160,7 +159,7 @@ export default function App({ yahooError }: { yahooError?: string }) {
             <>
               <div className="view-bar">
               <nav className="views" aria-label="Views">
-                {TABS.filter((t) => t.id !== "divisions" || data.divisions.length > 0).map((t) => (
+                {TABS.map((t) => (
                   <button
                     key={t.id}
                     aria-current={tab === t.id ? "page" : undefined}
@@ -178,12 +177,20 @@ export default function App({ yahooError }: { yahooError?: string }) {
               {tab === "me" && (
                 <Overview teams={data.teams} weeks={weeks} me={me} league={`${data.name} · ${data.season}`} weekPicker={weekPicker} />
               )}
-              {tab === "shakeup" && <Shakeup teams={data.teams} weeks={weeks} divisions={data.divisions} me={me} />}
-              {tab === "swap" && <ScheduleSwap teams={data.teams} weeks={weeks} me={me} />}
+              {tab === "whatif" && (
+                <WhatIf
+                  teams={data.teams} weeks={weeks} divisions={data.divisions} me={me} view={whatIfView} onView={setWhatIfView}
+                />
+              )}
               {tab === "robbed" && <Robbed key={data.leagueId} teams={data.teams} weeks={weeks} me={me} playoffTeams={data.playoffTeams} />}
-              {tab === "ranks" && <Ranks teams={data.teams} weeks={weeks} me={me} view={rankView} onView={setRankView} />}
-              {tab === "divisions" && data.divisions.length > 0 && (
-                <Divisions teams={data.teams} weeks={weeks} divisions={data.divisions} me={me} />
+              {tab === "awards" && (
+                <Awards
+                  teams={data.teams} weeks={weeks} me={me} season={data.season} league={`${data.name} · ${data.season}`}
+                  playoffTeams={data.playoffTeams}
+                />
+              )}
+              {tab === "ranks" && (
+                <Ranks teams={data.teams} weeks={weeks} divisions={data.divisions} me={me} view={rankView} onView={setRankView} />
               )}
             </>
           )

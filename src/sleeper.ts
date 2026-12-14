@@ -41,7 +41,7 @@ interface SleeperRoster {
   settings?: { division?: number };
 }
 
-interface SleeperMatchup {
+export interface SleeperMatchup {
   roster_id: number;
   matchup_id: number | null;
   points: number;
@@ -77,9 +77,10 @@ function lastCompletedWeek(league: SleeperLeague, state: SleeperState): number {
   return regularEnd;
 }
 
-function toWeek(week: number, matchups: SleeperMatchup[]): Week | null {
+export function toWeek(week: number, matchups: SleeperMatchup[]): Week | null {
   const scores: Record<number, number> = {};
   const bench: Record<number, number> = {};
+  const ghosts: Record<number, number> = {};
   const opponents: Record<number, number> = {};
   const byMatchup = new Map<number, number[]>();
   for (const m of matchups) {
@@ -89,6 +90,8 @@ function toWeek(week: number, matchups: SleeperMatchup[]): Week | null {
       .filter(([player]) => !started.has(player))
       .reduce((sum, [, pts]) => sum + (pts ?? 0), 0);
     bench[m.roster_id] = Math.round(benchTotal * 100) / 100;
+    // An empty starting slot shows up as "0" and scores nothing, so it counts too.
+    ghosts[m.roster_id] = (m.starters ?? []).filter((p) => (m.players_points?.[p] ?? 0) <= 0).length;
     if (m.matchup_id == null) continue;
     byMatchup.set(m.matchup_id, [...(byMatchup.get(m.matchup_id) ?? []), m.roster_id]);
   }
@@ -99,7 +102,7 @@ function toWeek(week: number, matchups: SleeperMatchup[]): Week | null {
   }
   // A week nobody has scored in hasn't been played yet.
   if (!Object.values(scores).some((p) => p > 0)) return null;
-  return { week, scores, bench, opponents };
+  return { week, scores, bench, ghosts, opponents };
 }
 
 async function seasonHistory(league: SleeperLeague) {

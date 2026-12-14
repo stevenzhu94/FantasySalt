@@ -561,6 +561,19 @@ button.rb-row:focus-visible { outline: 2px solid var(--action); outline-offset: 
 .sc-foot { display: flex; flex-direction: column; gap: 1px; padding: 12px 14px; border-radius: 12px; background: #1E2430; font-size: 12px; }
 .sc-foot strong { font-size: 13px; }
 .sc-foot span { color: #FFB07A; }
+.sc-credit { display: flex; justify-content: center; font-size: 11px; color: #A0A9B8; }
+
+/* Yahoo's required credit. The logo file is shown as provided, cropped to its wordmark by this
+   frame (it sits small in a large square canvas), on white because its "fantasy" is black. */
+.yahoo-attribution { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.yahoo-attribution a { display: inline-flex; }
+.yf-logo {
+  --s: 150px;
+  display: inline-block; box-sizing: content-box;
+  width: calc(var(--s) * 0.577); height: calc(var(--s) * 0.08);
+  padding: 4px 6px; border-radius: 4px; background: #FFFFFF; overflow: hidden;
+}
+.yf-logo img { display: block; width: var(--s); height: var(--s); max-width: none; margin: calc(var(--s) * -0.4605) 0 0 calc(var(--s) * -0.2122); }
 
 /* Week detail */
 .week-nav { display: flex; align-items: center; gap: 2px; margin-left: -12px; }
@@ -580,6 +593,7 @@ button.rb-row:focus-visible { outline: 2px solid var(--action); outline-offset: 
 
 .site-footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); text-align: center; color: var(--muted); font-size: 0.85rem; }
 .site-footer p { margin: 4px 0; }
+.site-footer a { color: inherit; }
 
 /* ---- Phones ---- */
 @media (max-width: 640px) {

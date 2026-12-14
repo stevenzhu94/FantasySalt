@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy · Fantasy Salt</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <script>
+      try {
+        if (localStorage.getItem("fantasysalt:theme") === "light") document.documentElement.dataset.theme = "light";
+      } catch (e) { /* storage unavailable */ }
+    </script>
+    <style>
+      :root { --bg: #0D0F14; --ink: #F3F5F8; --muted: #A0A9B8; --line: #2A3140; --accent: #FF8A3D; color-scheme: dark; }
+      [data-theme="light"] { --bg: #F5F6F8; --ink: #14171F; --muted: #5B6474; --line: #DCE0E7; --accent: #B4500F; color-scheme: light; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+      main { max-width: 680px; margin: 0 auto; padding: 32px 20px 64px; }
+      h1 { font-size: 1.8rem; margin: 0 0 4px; }
+      h2 { font-size: 1.15rem; margin: 32px 0 8px; }
+      p, li { color: var(--ink); }
+      ul { padding-left: 1.2em; }
+      li { margin: 4px 0; }
+      a { color: var(--accent); }
+      code { font-size: 0.9em; }
+      .muted { color: var(--muted); }
+      .back { display: inline-block; margin-bottom: 24px; }
+      hr { border: 0; border-top: 1px solid var(--line); margin: 32px 0; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="back" href="./">← Back to Fantasy Salt</a>
+      <h1>Privacy</h1>
+      <p class="muted">Last updated December 14, 2026</p>
+
+      <p>
+        Fantasy Salt has no accounts, no ads, no analytics and no tracking. It reads your fantasy league so it can
+        show you stats about it, and that's all it does with it.
+      </p>
+
+      <h2>Your league data</h2>
+      <ul>
+        <li>
+          <strong>Sleeper and ESPN:</strong> your browser fetches the league straight from Sleeper or ESPN. The data
+          never passes through a Fantasy Salt server.
+        </li>
+        <li>
+          <strong>Yahoo:</strong> Yahoo only shares leagues with signed-in members, so you sign in on Yahoo's own page.
+          Fantasy Salt never sees your Yahoo password, and asks Yahoo only for read access to your fantasy leagues. Our
+          server (<code>api.fantasysalt.com</code>) passes your league's data from Yahoo to your browser and doesn't keep
+          it.
+        </li>
+        <li>All the stats are worked out in your browser. We don't store your league, your teams or your scores.</li>
+      </ul>
+
+      <h2>What's saved on your device</h2>
+      <p>
+        To save you retyping, your browser's local storage keeps the last league you opened, the team you picked, the
+        Sleeper username or ESPN league you looked up, which site you used, and your light or dark theme. If you sign in
+        with Yahoo, it also keeps your Yahoo sign-in, encrypted so that only our server can use it; it lasts up to 60
+        days, and "Sign out of Yahoo" removes it. Clearing this site's data in your browser removes all of it.
+      </p>
+      <p>
+        During Yahoo sign-in, our server sets one short-lived cookie (it expires after 10 minutes) to make sure the
+        sign-in that comes back is the one you started. No other cookies are used.
+      </p>
+
+      <h2>Server logs</h2>
+      <p>
+        Our hosting providers (GitHub Pages for the site and Netlify for the Yahoo server) keep standard request logs,
+        such as IP addresses, for security and to limit abuse. When Yahoo returns an error, our server logs Yahoo's error
+        message and which league request failed, so we can fix it. It never logs your sign-in or your league's data.
+      </p>
+
+      <h2>Sharing</h2>
+      <p>
+        Share cards are made in your browser. Nothing is posted anywhere unless you share it yourself, and you can hide
+        team names before you do.
+      </p>
+
+      <h2>Other sites</h2>
+      <p>
+        Team avatars load from Sleeper, ESPN or Yahoo, so those sites see that request just as they would on their own
+        pages. Fantasy Salt isn't affiliated with or endorsed by Sleeper, ESPN or Yahoo. Fantasy data from Yahoo is
+        provided by Yahoo Fantasy.
+      </p>
+
+      <h2>Changes and questions</h2>
+      <p>
+        If this changes, this page will be updated with a new date. Questions? Open an issue on
+        <a href="https://github.com/stevenzhu94/FantasySalt/issues">GitHub</a>.
+      </p>
+    </main>
+  </body>
+</html>

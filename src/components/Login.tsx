@@ -109,8 +109,7 @@ export function Login({ onLeague, error }: { onLeague: (leagueId: string) => voi
   }
 
   return (
-    <div className="card login">
-      <h2>Find your league</h2>
+    <div className="card login" role="region" aria-label="Find your league">
       <div className="segmented source-pick" role="group" aria-label="League site">
         {SOURCES.map((s) => (
           <button key={s.id} className={source === s.id ? "active" : ""} aria-pressed={source === s.id} onClick={() => pickSource(s.id)}>
@@ -182,9 +181,10 @@ export function Login({ onLeague, error }: { onLeague: (leagueId: string) => voi
           ))}
         </ul>
       )}
-      <p className="muted small">
-        No league handy? <button className="link" onClick={() => onLeague(DEMO_LEAGUE_ID)}>Try the demo league</button>
-      </p>
+      <div className="demo-cta">
+        <span className="muted small">No league handy?</span>
+        <button className="ghost" onClick={() => onLeague(DEMO_LEAGUE_ID)}>Try an example league</button>
+      </div>
     </div>
   );
 }

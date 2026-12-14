@@ -5,7 +5,7 @@ import { isYahooKey, YahooSignedOut } from "./yahoo";
 import { DEMO_LEAGUE_ID, demoLeague } from "./demo";
 import { storage } from "./storage";
 import type { LeagueData } from "./types";
-import { Login } from "./components/Login";
+import { Landing } from "./components/Landing";
 import { TeamPicker } from "./components/TeamPicker";
 import { Overview } from "./components/Overview";
 import { Shakeup } from "./components/Shakeup";
@@ -147,7 +147,7 @@ export default function App({ yahooError }: { yahooError?: string }) {
       </header>
 
       <main>
-        {!leagueId && <Login onLeague={setLeagueId} error={error} />}
+        {!leagueId && <Landing onLeague={setLeagueId} error={error} />}
         {loading && <p className="muted center">Loading league…</p>}
         {data && !loading && me === null && <TeamPicker teams={data.teams} onPick={pickTeam} />}
         {data && !loading && me !== null && (

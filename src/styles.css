@@ -141,6 +141,22 @@ input { flex: 1; min-width: 0; }
 }
 .login { max-width: 560px; margin: 40px auto; }
 .login h2 { margin-top: 0; }
+.demo-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.demo-cta button { flex: 1 1 200px; }
+
+/* First screen: a short pitch with an example above the league search, all on one phone screen. */
+.landing { display: grid; gap: 12px; max-width: 560px; margin: 24px auto; }
+.landing .login { margin: 0; max-width: none; }
+.nowrap { white-space: nowrap; }
+.landing-intro { display: grid; gap: 6px; }
+.landing-intro p { margin: 0; }
+.landing-title { margin: 0; font-size: 1.6rem; line-height: 1.15; text-wrap: balance; }
+.landing-intro .landing-example { padding-top: 8px; margin-top: 4px; border-top: 1px solid var(--line); font-size: 0.95rem; }
+.landing-example .eyebrow { font-size: 0.72rem; margin-right: 4px; }
+.swing-bars { display: grid; gap: 6px; margin-top: 2px; }
+.swing-bar { display: grid; grid-template-columns: minmax(60px, 30%) 1fr 44px; gap: 10px; align-items: center; font-size: 0.85rem; }
+.swing-bar-label { color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+.swing-bar .rb-bar { height: 10px; }
 .row { display: flex; gap: 8px; }
 .muted { color: var(--muted); }
 .small { font-size: 0.85rem; }
@@ -537,6 +553,8 @@ button.rb-row:focus-visible { outline: 2px solid var(--action); outline-offset: 
 
 /* ---- Phones ---- */
 @media (max-width: 640px) {
+  .landing { margin: 8px auto; }
+  .landing-title { font-size: 1.4rem; }
   .rb-row { grid-template-columns: minmax(70px, 36%) 1fr auto; gap: 8px; padding: 8px 12px; }
   .view-controls { width: 100%; }
   .rank-cards { grid-template-columns: 1fr; gap: 8px; }

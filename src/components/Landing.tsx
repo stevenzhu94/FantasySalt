@@ -47,7 +47,7 @@ export function Landing({ onLeague, error }: { onLeague: (leagueId: string) => v
     <div className="landing">
       <section className="card landing-intro" aria-labelledby="landing-title">
         <h2 id="landing-title" className="landing-title">Were you unlucky, or just bad?</h2>
-        <p className="muted">Replay your season against every other schedule in your league.</p>
+        <p className="muted">See how much of your season came down to luck.</p>
         <p className="landing-example">
           <span className="eyebrow">Example</span> <strong>{ex.team}</strong> went{" "}
           <span className="nowrap">{formatRecord(ex.actual)}</span>. With {ex.other}'s schedule:{" "}

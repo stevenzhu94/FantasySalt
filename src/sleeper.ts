@@ -1,4 +1,4 @@
-import type { Division, LeagueData, Team, Week } from "./types";
+import type { Division, LeagueData, Team, TeamActivity, Week } from "./types";
 
 const API = "https://api.sleeper.app/v1";
 
@@ -24,7 +24,8 @@ interface SleeperLeague {
   season: string;
   status: string;
   previous_league_id: string | null;
-  settings: { playoff_week_start?: number; playoff_teams?: number; divisions?: number };
+  /** waiver_type 2 means FAAB bidding. */
+  settings: { playoff_week_start?: number; playoff_teams?: number; divisions?: number; waiver_type?: number };
   metadata?: Record<string, string> | null;
 }
 
@@ -38,7 +39,53 @@ interface SleeperUser {
 interface SleeperRoster {
   roster_id: number;
   owner_id: string | null;
-  settings?: { division?: number };
+  settings?: { division?: number; waiver_budget_used?: number };
+}
+
+export interface SleeperTransaction {
+  type: "trade" | "waiver" | "free_agent" | "commissioner" | string;
+  status: "complete" | "failed" | string;
+  roster_ids: number[];
+  /** player_id -> the roster that added them. */
+  adds: Record<string, number> | null;
+}
+
+/** One game of Sleeper's winners bracket; `p` is the place it decides (1 = the title game). */
+export interface SleeperBracketGame {
+  r: number;
+  w: number | null;
+  p?: number | null;
+}
+
+/** The champion's roster_id: the winner of the 1st-place game, once it's been played. */
+export const sleeperChampion = (bracket: SleeperBracketGame[]): number | undefined =>
+  bracket.find((g) => g.p === 1)?.w ?? undefined;
+
+/** Sleeper keeps transactions by week; 18 covers every regular-season and playoff week. */
+const TRANSACTION_WEEKS = 18;
+
+/**
+ * Season totals per roster: completed trades, players added off waivers or free agency, and FAAB
+ * spent (FAAB leagues only).
+ */
+export function sleeperActivity(
+  rosters: { roster_id: number; settings?: { waiver_budget_used?: number } }[],
+  transactions: SleeperTransaction[],
+  usesFaab: boolean,
+): Record<number, TeamActivity> {
+  const out: Record<number, TeamActivity> = {};
+  for (const r of rosters) {
+    out[r.roster_id] = { trades: 0, adds: 0, ...(usesFaab && { faabSpent: r.settings?.waiver_budget_used ?? 0 }) };
+  }
+  for (const t of transactions) {
+    if (t.status !== "complete") continue;
+    if (t.type === "trade") {
+      for (const id of t.roster_ids) if (out[id]) out[id].trades++;
+    } else if (t.type === "waiver" || t.type === "free_agent") {
+      for (const id of Object.values(t.adds ?? {})) if (out[id]) out[id].adds++;
+    }
+  }
+  return out;
 }
 
 export interface SleeperMatchup {
@@ -151,12 +198,30 @@ export async function loadLeague(leagueId: string): Promise<LeagueData> {
 
   const last = lastCompletedWeek(league, state);
   const weekNums = Array.from({ length: last }, (_, i) => i + 1);
-  const [weeks, history] = await Promise.all([
+  // Moves are only shown once the season is over, so they're only fetched then. They're optional:
+  // if Sleeper won't give them, the league still loads without the season wrap-up awards.
+  const seasonOver = league.status === "complete";
+  const [weeks, history, transactions, bracket] = await Promise.all([
     Promise.all(
       weekNums.map(async (w) => toWeek(w, await get<SleeperMatchup[]>(`/league/${leagueId}/matchups/${w}`))),
     ),
     seasonHistory(league),
+    seasonOver
+      ? Promise.all(
+          Array.from({ length: TRANSACTION_WEEKS }, (_, i) => get<SleeperTransaction[]>(`/league/${leagueId}/transactions/${i + 1}`)),
+        ).then((all) => all.flat(), (e) => {
+          console.warn("Sleeper transactions failed; skipping season wrap-up awards", e);
+          return null;
+        })
+      : Promise.resolve(null),
+    seasonOver
+      ? get<SleeperBracketGame[]>(`/league/${leagueId}/winners_bracket`).catch((e) => {
+          console.warn("Sleeper winners bracket failed; skipping the champion", e);
+          return null;
+        })
+      : Promise.resolve(null),
   ]);
+  const champion = bracket ? sleeperChampion(bracket) : undefined;
 
   return {
     leagueId,
@@ -166,6 +231,9 @@ export async function loadLeague(leagueId: string): Promise<LeagueData> {
     divisions,
     weeks: weeks.filter((w): w is Week => w !== null),
     playoffTeams: league.settings.playoff_teams || undefined,
+    seasonOver,
+    ...(transactions && { activity: sleeperActivity(rosters, transactions, league.settings.waiver_type === 2) }),
+    ...(champion !== undefined && { champion }),
     history,
   };
 }

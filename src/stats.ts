@@ -1,4 +1,4 @@
-import type { Division, Record3, Team, Week } from "./types";
+import type { Division, Record3, Team, TeamActivity, Week } from "./types";
 
 const emptyRecord = (): Record3 => ({ wins: 0, losses: 0, ties: 0 });
 
@@ -344,7 +344,8 @@ export function saltScore(rosterId: number, weeks: Week[]): SaltScore {
 export type AwardId =
   | "robbed" | "luckyCharm" | "fairAndSquare" | "paperTiger" | "daylightRobbery"
   | "coinFlip" | "heartbreaker" | "photoFinish" | "heater" | "coldSpell"
-  | "rollercoaster" | "punchingBag" | "ironDefense" | "benchWarmer" | "oracle" | "bagelMerchant" | "participation";
+  | "rollercoaster" | "punchingBag" | "ironDefense" | "benchWarmer" | "oracle" | "bagelMerchant"
+  | "champion" | "wheelerDealer" | "waiverWireAddict" | "bigSpender" | "participation";
 
 export interface Award {
   id: AwardId;
@@ -362,6 +363,17 @@ export interface Award {
   week?: number;
   /** Heater and Cold Spell only: the first winner's streak, first and last week. */
   span?: { from: number; to: number };
+  /** Big Spender only: `value` is the FAAB left (lowest wins), because that's all the site reports. */
+  faabLeft?: boolean;
+  /** Champion only (`value` is their Salt Score): real wins minus the wins their scores earned. */
+  luck?: number;
+}
+
+/** What's known once the season is over. */
+export interface SeasonEnd {
+  activity?: Record<number, TeamActivity>;
+  /** rosterId of the champion. */
+  champion?: number;
 }
 
 /** Shortest win or loss streak that earns Heater or Cold Spell. */
@@ -377,8 +389,12 @@ export const HEARTBREAK_MARGIN = 5;
  * Season superlatives. An award is left out when nobody qualifies: no one short of their
  * scores, no close games, no rank gap of at least 2, or no bench or lineup data (Yahoo).
  * Tied teams share an award, and every team named in none gets the Participation Trophy.
+ * `end` is given only for the final results, once the season is over. It adds the season
+ * wrap-up awards: the champion and moves, plus Fair and Square, Coin Flip and the Participation
+ * Trophy, which only make sense as a final verdict (mid-season they'd change hands every week).
  */
-export function saltAwards(teams: Team[], weeks: Week[]): Award[] {
+export function saltAwards(teams: Team[], weeks: Week[], end?: SeasonEnd): Award[] {
+  const activity = end?.activity;
   const rows = teams.map((t) => {
     const id = t.rosterId;
     let pf = 0, pa = 0, bench = 0, ghosts = 0, closeLosses = 0, closeWins = 0;
@@ -439,8 +455,8 @@ export function saltAwards(teams: Team[], weeks: Week[]): Award[] {
 
   top("robbed", (r) => -r.luck, 0.5, (r) => r.luck);
   top("luckyCharm", (r) => r.luck, 0.5);
-  // Exactly even: only awarded when someone lands right on it.
-  const fair = rows.filter((r) => r.salt === 50 && r.weekly.length > 0);
+  // Exactly even: only awarded when someone lands right on it, and only in the final results.
+  const fair = end ? rows.filter((r) => r.salt === 50 && r.weekly.length > 0) : [];
   if (fair.length) awards.push({ id: "fairAndSquare", winners: fair.map((r) => r.id), value: 50 });
   // One Paper Tiger: the biggest gap between points rank and standings, ties going to the better record.
   const tiger = rows
@@ -449,8 +465,8 @@ export function saltAwards(teams: Team[], weeks: Week[]): Award[] {
   if (tiger && tiger.gap >= 2) {
     awards.push({ id: "paperTiger", winners: [tiger.r.id], value: tiger.gap, ranks: { record: tiger.record, points: pointsRank(tiger.r) } });
   }
-  // Exactly .500, also only when someone lands right on it.
-  const even = rows.filter((r) => r.pct === 0.5 && r.record.wins + r.record.losses + r.record.ties > 0);
+  // Exactly .500, also only when someone lands right on it, in the final results.
+  const even = end ? rows.filter((r) => r.pct === 0.5 && r.record.wins + r.record.losses + r.record.ties > 0) : [];
   if (even.length) {
     const same = even.every((r) => r.record.wins === even[0].record.wins && r.record.ties === even[0].record.ties);
     awards.push({ id: "coinFlip", winners: even.map((r) => r.id), value: 0.5, ...(same && { record: even[0].record }) });
@@ -486,9 +502,29 @@ export function saltAwards(teams: Team[], weeks: Week[]): Award[] {
   }
   if (weeks.some((w) => w.ghosts)) top("bagelMerchant", (r) => r.ghosts, 1);
 
-  // Every team not named above gets one anyway.
+  const champ = rows.find((r) => r.id === end?.champion);
+  if (champ) awards.push({ id: "champion", winners: [champ.id], value: champ.salt, luck: champ.luck });
+
+  if (activity) {
+    const moves = (r: Row) => activity[r.id];
+    top("wheelerDealer", (r) => moves(r)?.trades ?? 0, 1);
+    top("waiverWireAddict", (r) => moves(r)?.adds ?? 0, 1);
+    if (rows.some((r) => moves(r)?.faabSpent !== undefined)) {
+      top("bigSpender", (r) => moves(r)?.faabSpent ?? 0, Number.MIN_VALUE);
+    } else if (rows.some((r) => moves(r)?.faabLeft !== undefined)) {
+      // Everyone starts with the same budget, so the least left is the most spent. If every team
+      // has the same amount left, nobody has spent anything that stands out.
+      const bidders = rows.filter((r) => moves(r)?.faabLeft !== undefined);
+      const spenders = leaders(bidders, (r) => -moves(r)!.faabLeft!);
+      if (spenders.length && spenders.length < bidders.length) {
+        awards.push({ id: "bigSpender", winners: spenders.map((r) => r.id), value: moves(spenders[0])!.faabLeft!, faabLeft: true });
+      }
+    }
+  }
+
+  // In the final results, every team not named above gets one anyway.
   const named = new Set(awards.flatMap((a) => a.winners));
   const leftOut = rows.filter((r) => !named.has(r.id)).map((r) => r.id);
-  if (awards.length > 0 && leftOut.length > 0) awards.push({ id: "participation", winners: leftOut, value: leftOut.length });
+  if (end && awards.length > 0 && leftOut.length > 0) awards.push({ id: "participation", winners: leftOut, value: leftOut.length });
   return awards;
 }

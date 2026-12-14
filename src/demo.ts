@@ -28,6 +28,7 @@ export function demoLeague(): LeagueData {
   // Separate stream so adding bench scores doesn't reshuffle the starter scores.
   const benchRand = mulberry32(7);
   const ghostRand = mulberry32(11);
+  const moveRand = mulberry32(23);
   const teams: Team[] = NAMES.map((name, i) => ({
     rosterId: i + 1, name, owner: name, avatar: null, division: i % 2 ? 2 : 1,
   }));
@@ -58,6 +59,14 @@ export function demoLeague(): LeagueData {
     divisions: [{ id: 1, name: "Salt Flats" }, { id: 2, name: "Brine Pit" }],
     weeks,
     playoffTeams: 4,
+    seasonOver: true,
+    champion: 1,
+    activity: Object.fromEntries(
+      teams.map((t) => [
+        t.rosterId,
+        { trades: Math.floor(moveRand() * 5), adds: 5 + Math.floor(moveRand() * 30), faabSpent: Math.floor(moveRand() * 100) },
+      ]),
+    ),
     history: [{ leagueId: DEMO_LEAGUE_ID, season: "2025" }],
   };
 }

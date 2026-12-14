@@ -1,14 +1,16 @@
 import { useMemo, useState } from "react";
-import { HEARTBREAK_MARGIN, saltAwards, type Award, type AwardId } from "../stats";
+import { HEARTBREAK_MARGIN, saltAwards, type Award, type AwardId, type SeasonEnd } from "../stats";
 import type { Team, Week } from "../types";
 import { ordinal, showRecord } from "../format";
 import { Icon } from "./Icon";
+import { saltTier } from "./SaltGauge";
 import { ShareSheet, type ShareCardData } from "./ShareSheet";
 
 const pts = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const wins = (n: number) => `${Math.abs(n).toFixed(1)} ${Math.abs(n) === 1 ? "win" : "wins"}`;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 interface AwardText {
   name: string;
@@ -95,6 +97,32 @@ const AWARDS: Record<AwardId, AwardText> = {
     short: (a) => String(a.value),
     stat: (a) => `${plural(a.value, "starter", "starters")} scored zero.`,
   },
+  champion: {
+    name: "Champion",
+    short: (a) => String(a.value),
+    stat: (a) => {
+      const score = `a Salt Score of ${a.value} (${saltTier(a.value).name})`;
+      const luck = a.luck ?? 0;
+      if (luck >= 0.5) return `Won the title with ${score}: ${wins(luck)} more than their scores earned.`;
+      if (luck <= -0.5) return `Won the title with ${score}, despite ${wins(luck)} fewer than their scores earned.`;
+      return `Won the title with ${score}.`;
+    },
+  },
+  wheelerDealer: {
+    name: "Wheeler Dealer",
+    short: (a) => String(a.value),
+    stat: (a) => `${plural(a.value, "trade", "trades")} this season.`,
+  },
+  waiverWireAddict: {
+    name: "Waiver Wire Addict",
+    short: (a) => String(a.value),
+    stat: (a) => `${plural(a.value, "player", "players")} added off waivers and free agency.`,
+  },
+  bigSpender: {
+    name: "Big Spender",
+    short: (a) => `$${Math.round(a.value)}`,
+    stat: (a) => (a.faabLeft ? `Only $${Math.round(a.value)} of FAAB left.` : `Spent $${Math.round(a.value)} of FAAB.`),
+  },
   participation: {
     name: "Participation Trophy",
     short: (a) => String(a.value),
@@ -108,27 +136,38 @@ const AWARDS: Record<AwardId, AwardText> = {
 };
 
 /** Sections of the awards page, in order. Awards nobody won are skipped, and so is an empty section. */
-const GROUPS: { title: string; ids: AwardId[] }[] = [
-  { title: "Luck", ids: ["robbed", "luckyCharm", "fairAndSquare", "paperTiger", "daylightRobbery"] },
-  { title: "Wins and losses", ids: ["coinFlip", "heartbreaker", "photoFinish", "heater", "coldSpell"] },
+const GROUPS: { title: string; note?: string; ids: AwardId[] }[] = [
+  // Only in the final results, so it leads them.
+  {
+    title: "Season wrap-up",
+    note: "Decided once the season is over.",
+    ids: ["champion", "fairAndSquare", "coinFlip", "wheelerDealer", "waiverWireAddict", "bigSpender"],
+  },
+  { title: "Luck", ids: ["robbed", "luckyCharm", "paperTiger", "daylightRobbery"] },
+  { title: "Wins and losses", ids: ["heartbreaker", "photoFinish", "heater", "coldSpell"] },
   { title: "Points", ids: ["rollercoaster", "punchingBag", "ironDefense"] },
   { title: "Lineups", ids: ["benchWarmer", "oracle", "bagelMerchant"] },
   { title: "Everyone else", ids: ["participation"] },
 ];
 
 /**
- * Season superlatives for the whole league, through the chosen week, in sections. Most Robbed
- * leads; tap any award to share it, or share them all as one card.
+ * Season superlatives for the whole league, in sections. Mid-season (or with "Thru wk" before the
+ * last week) it's the race so far; once the season is over, the final results add Season wrap-up.
+ * Tap any award to share it, or share them all as one card.
  */
 export function Awards({
-  teams, weeks, me, season, league,
-}: { teams: Team[]; weeks: Week[]; me: number; season: string; league: string }) {
+  teams, weeks, me, season, league, seasonEnd,
+}: {
+  teams: Team[]; weeks: Week[]; me: number; season: string; league: string;
+  /** Given only for the final results (the season is over and every week is shown). */
+  seasonEnd?: SeasonEnd;
+}) {
   const groups = useMemo(() => {
-    const won = saltAwards(teams, weeks);
+    const won = saltAwards(teams, weeks, seasonEnd);
     return GROUPS
-      .map((g) => ({ title: g.title, awards: g.ids.flatMap((id) => won.filter((a) => a.id === id)) }))
+      .map((g) => ({ ...g, awards: g.ids.flatMap((id) => won.filter((a) => a.id === id)) }))
       .filter((g) => g.awards.length > 0);
-  }, [teams, weeks]);
+  }, [teams, weeks, seasonEnd]);
   const awards = groups.flatMap((g) => g.awards);
   const [share, setShare] = useState<{ title: string; make: (hide: boolean) => ShareCardData } | null>(null);
   const name = (id: number) => teams.find((t) => t.rosterId === id)!.name;
@@ -146,13 +185,13 @@ export function Awards({
     }
     return list.length > 1 ? `${list.slice(0, -1).join(", ")} & ${list[list.length - 1]}` : list[0];
   };
-  const title = `${season} Salt Awards`;
+  const title = `${season} Salt Awards${seasonEnd ? "" : " (so far)"}`;
   const lastWeek = weeks[weeks.length - 1]?.week;
 
   const awardCard = (a: Award, hide: boolean): ShareCardData => ({
     eyebrow: `${title} · ${AWARDS[a.id].name}`,
     value: AWARDS[a.id].short(a),
-    tone: a.id === "robbed" ? "bad" : a.id === "luckyCharm" ? "good" : undefined,
+    tone: a.id === "robbed" ? "bad" : a.id === "luckyCharm" ? "good" : a.id === "champion" ? saltTier(a.value).tone || undefined : undefined,
     headline: `${names(a, hide)}: ${AWARDS[a.id].stat(a)}`,
     slug: `salt-award-${a.id}`,
   });
@@ -161,7 +200,8 @@ export function Awards({
     return {
       ...awardCard(lead, hide),
       eyebrow: title,
-      headline: `${AWARDS[lead.id].name}: ${names(lead, hide)}, ${AWARDS[lead.id].stat(lead).replace(/\.$/, "")}.`,
+      // The stat continues the sentence: "Champion: Alex, won the title with...".
+      headline: `${AWARDS[lead.id].name}: ${names(lead, hide)}, ${lowerFirst(AWARDS[lead.id].stat(lead).replace(/\.$/, ""))}.`,
       rows: rest.map((a) => [AWARDS[a.id].name, names(a, hide)]),
       slug: "salt-awards",
     };
@@ -173,7 +213,7 @@ export function Awards({
         <div>
           <h2>{title}</h2>
           <p className="muted">
-            Superlatives for the whole league{lastWeek ? `, through week ${lastWeek}` : ""}. Tap an award to share it.
+            {seasonEnd ? "Final results." : `The race so far${lastWeek ? `, through week ${lastWeek}` : ""}.`} Tap an award to share it.
           </p>
         </div>
         {awards.length > 0 && (
@@ -189,6 +229,7 @@ export function Awards({
         groups.map((g) => (
           <section key={g.title} className="award-group" aria-labelledby={`awards-${slug(g.title)}`}>
             <h3 id={`awards-${slug(g.title)}`}>{g.title}</h3>
+            {g.note && <p className="muted small award-group-note">{g.note}</p>}
             <ul className="awards">
               {g.awards.map((a) => {
                 const mine = a.winners.includes(me);

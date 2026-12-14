@@ -91,6 +91,13 @@ export default function App({ yahooError }: { yahooError?: string }) {
   }, [leagueId]);
 
   const weeks = useMemo(() => data?.weeks.filter((w) => w.week <= through) ?? [], [data, through]);
+  // Final results only once the site says the whole season is finished, and only with every week
+  // shown: with "Thru wk" set earlier, the awards are the race as it stood then.
+  const lastWeek = data?.weeks[data.weeks.length - 1]?.week;
+  const seasonEnd = useMemo(
+    () => (data?.seasonOver && through === lastWeek ? { activity: data.activity, champion: data.champion } : undefined),
+    [data, through, lastWeek],
+  );
 
   function pickTeam(rosterId: number | null) {
     setMe(rosterId);
@@ -133,7 +140,7 @@ export default function App({ yahooError }: { yahooError?: string }) {
               )}
               {myTeam && (
                 <button className="ghost me-chip" onClick={() => pickTeam(null)} title="Switch team" aria-label={`Switch team (${myTeam.name})`}>
-                  <Avatar team={myTeam} size={24} /> <span className="hide-sm">{myTeam.name}</span>
+                  <Avatar team={myTeam} size={36} /> <span className="hide-sm">{myTeam.name}</span>
                 </button>
               )}
               <button className="link" onClick={signOut}>Change league</button>
@@ -184,7 +191,10 @@ export default function App({ yahooError }: { yahooError?: string }) {
               )}
               {tab === "robbed" && <Robbed key={data.leagueId} teams={data.teams} weeks={weeks} me={me} playoffTeams={data.playoffTeams} />}
               {tab === "awards" && (
-                <Awards teams={data.teams} weeks={weeks} me={me} season={data.season} league={`${data.name} · ${data.season}`} />
+                <Awards
+                  teams={data.teams} weeks={weeks} me={me} season={data.season} league={`${data.name} · ${data.season}`}
+                  seasonEnd={seasonEnd}
+                />
               )}
               {tab === "ranks" && (
                 <Ranks teams={data.teams} weeks={weeks} divisions={data.divisions} me={me} view={rankView} onView={setRankView} />

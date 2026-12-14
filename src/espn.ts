@@ -1,4 +1,4 @@
-import type { Division, LeagueData, Team, Week } from "./types";
+import type { Division, LeagueData, Team, TeamActivity, Week } from "./types";
 import { storage } from "./storage";
 
 // ESPN's fantasy API is unofficial but public: leagues marked "viewable to public" can be read
@@ -84,8 +84,9 @@ export interface EspnLeague {
       /** Matchup period -> the NFL weeks (scoring periods) it spans. */
       matchupPeriods?: Record<string, number[]>;
     };
+    acquisitionSettings?: { isUsingAcquisitionBudget?: boolean };
   };
-  status: { previousSeasons?: number[] };
+  status: { previousSeasons?: number[]; latestScoringPeriod?: number; finalScoringPeriod?: number };
   teams: {
     id: number;
     name?: string;
@@ -95,6 +96,8 @@ export interface EspnLeague {
     logo?: string;
     divisionId?: number;
     primaryOwner?: string;
+    /** Season move counts; acquisitions are waiver and free-agent adds. */
+    transactionCounter?: { acquisitions?: number; trades?: number; acquisitionBudgetSpent?: number };
   }[];
   members?: { id: string; displayName?: string; firstName?: string; lastName?: string }[];
   schedule: EspnMatchup[];
@@ -199,6 +202,49 @@ export function ghostStarters(matchups: EspnMatchup[]): Record<number, number> {
   return ghosts;
 }
 
+/**
+ * Whether the whole season, playoffs included, is finished: every scheduled game is decided and
+ * ESPN has reached its final scoring period (when it says what that is).
+ */
+export function espnSeasonOver(league: EspnLeague): boolean {
+  const { latestScoringPeriod, finalScoringPeriod } = league.status;
+  const reachedEnd = finalScoringPeriod === undefined || (latestScoringPeriod ?? 0) >= finalScoringPeriod;
+  return reachedEnd && league.schedule.length > 0 && league.schedule.every((m) => m.winner !== "UNDECIDED");
+}
+
+/** Season totals of trades, adds and FAAB per team, from the team data ESPN already sends. */
+export function espnActivity(league: EspnLeague): Record<number, TeamActivity> {
+  const faab = league.settings.acquisitionSettings?.isUsingAcquisitionBudget === true;
+  return Object.fromEntries(
+    league.teams.map((t) => {
+      const c = t.transactionCounter ?? {};
+      return [t.id, { trades: c.trades ?? 0, adds: c.acquisitions ?? 0, ...(faab && { faabSpent: c.acquisitionBudgetSpent ?? 0 }) }];
+    }),
+  );
+}
+
+/**
+ * The champion: the winner of the winners bracket's last game. Undefined if that game isn't
+ * decided, or if the last bracket week has more than one game and the title game can't be told apart.
+ */
+export function espnChampion(league: EspnLeague): number | undefined {
+  const bracket = league.schedule.filter((m) => m.playoffTierType === "WINNERS_BRACKET");
+  if (!bracket.length) return undefined;
+  const last = Math.max(...bracket.map((m) => m.matchupPeriodId));
+  const finals = bracket.filter((m) => m.matchupPeriodId === last);
+  if (finals.length !== 1) return undefined;
+  const [f] = finals;
+  return f.winner === "HOME" ? f.home.teamId : f.winner === "AWAY" ? f.away?.teamId : undefined;
+}
+
+/** `seasonOver`, plus the season's moves and champion once it is. */
+function seasonEnd(league: EspnLeague): Pick<LeagueData, "seasonOver" | "activity" | "champion"> {
+  const seasonOver = espnSeasonOver(league);
+  if (!seasonOver) return { seasonOver };
+  const champion = espnChampion(league);
+  return { seasonOver, activity: espnActivity(league), ...(champion !== undefined && { champion }) };
+}
+
 /** Turns an ESPN league (plus bench points and zero-point starters per matchup period) into the app's league shape. */
 export function toLeagueData(
   league: EspnLeague,
@@ -253,6 +299,7 @@ export function toLeagueData(
     divisions,
     weeks,
     playoffTeams: league.settings.scheduleSettings.playoffTeamCount || undefined,
+    ...seasonEnd(league),
     history: seasons.map((s) => ({ leagueId: espnKey(leagueId, s), season: String(s) })),
   };
 }

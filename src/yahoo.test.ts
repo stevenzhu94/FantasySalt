@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { errorDetail, flat, items, isYahooKey, playoffTeams, toTeams, toWeek, yahooLogo } from "./yahoo";
+import { errorDetail, flat, items, isYahooKey, playoffTeams, toTeams, toWeek, yahooActivity, yahooChampion, yahooLogo } from "./yahoo";
 
 // Shapes follow Yahoo's JSON: numbered collections with a count, and resources as arrays of
 // one-key objects with the metadata nested one array deeper.
@@ -103,4 +103,30 @@ test("playoff spots only when the league has playoffs", () => {
   expect(playoffTeams({ uses_playoff: "1", num_playoff_teams: "6" })).toBe(6);
   expect(playoffTeams({ uses_playoff: "0", num_playoff_teams: "6" })).toBeUndefined();
   expect(playoffTeams({ uses_playoff: "1" })).toBeUndefined();
+});
+
+describe("yahooActivity", () => {
+  test("trades, moves and, in FAAB leagues, the FAAB left", () => {
+    const teams = collection("team", [
+      team(1, "Alpha", "al", [{ number_of_moves: "14" }, { number_of_trades: 2 }, { faab_balance: "37" }]),
+      team(2, "Beta", "be"),
+    ]);
+    expect(yahooActivity(teams, true)).toEqual({
+      1: { trades: 2, adds: 14, faabLeft: 37 },
+      // No balance reported: no FAAB figure rather than a made-up one.
+      2: { trades: 0, adds: 0 },
+    });
+    expect(yahooActivity(teams, false)[1]).toEqual({ trades: 2, adds: 14 });
+  });
+});
+
+describe("yahooChampion", () => {
+  test("the team ranked 1st in the final standings", () => {
+    const standings = collection("team", [
+      team(1, "Alpha", "al", [], { team_standings: { rank: "2" } }),
+      team(2, "Beta", "be", [], { team_standings: { rank: "1" } }),
+    ]);
+    expect(yahooChampion(standings)).toBe(2);
+    expect(yahooChampion(collection("team", [team(1, "Alpha", "al")]))).toBeUndefined();
+  });
 });

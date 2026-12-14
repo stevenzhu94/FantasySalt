@@ -203,35 +203,46 @@ describe("saltAwards", () => {
     expect(awards.find((a) => a.id === "photoFinish")?.winners).toEqual([1, 3]);
   });
 
+  // The final results, once the season is over: no champion or moves, but the end-only awards.
+  const final = (w: Week[]) => saltAwards(teams, w, {});
+
+  it("keeps Fair and Square, Coin Flip and the Participation Trophy for the final results", () => {
+    const week1 = weeks.slice(0, 1).map((w) => ({ ...w, bench: {} }));
+    const ids = saltAwards(teams, week1).map((a) => a.id);
+    expect(ids).not.toContain("fairAndSquare");
+    expect(ids).not.toContain("coinFlip");
+    expect(ids).not.toContain("participation");
+  });
+
   it("gives a Participation Trophy to every team without another award", () => {
     // Over both weeks every team is named somewhere.
-    expect(byId("participation")).toBeUndefined();
+    expect(final(weeks).find((a) => a.id === "participation")).toBeUndefined();
     // Week 1 alone, no bench data: team 2 is the only team without an award (team 1 has Daylight
     // Robbery, 3 and 4 Fair and Square and the points awards).
     const week1 = weeks.slice(0, 1).map((w) => ({ ...w, bench: {} }));
-    expect(saltAwards(teams, week1).find((a) => a.id === "participation")).toMatchObject({ winners: [2], value: 1 });
+    expect(final(week1).find((a) => a.id === "participation")).toMatchObject({ winners: [2], value: 1 });
   });
 
   it("gives Fair and Square only to Salt Scores of exactly 50", () => {
-    expect(byId("fairAndSquare")).toBeUndefined();
+    expect(final(weeks).find((a) => a.id === "fairAndSquare")).toBeUndefined();
     // Week 1 alone: team 3 (all-play 3-0, won) and team 4 (0-3, lost) got exactly what they earned.
-    expect(saltAwards(teams, weeks.slice(0, 1)).find((a) => a.id === "fairAndSquare")).toMatchObject({ winners: [3, 4] });
+    expect(final(weeks.slice(0, 1)).find((a) => a.id === "fairAndSquare")).toMatchObject({ winners: [3, 4] });
   });
 
   it("gives Coin Flip to every .500 team", () => {
-    expect(byId("coinFlip")).toMatchObject({ winners: [1, 2], record: { wins: 1, losses: 1, ties: 0 } });
-    expect(saltAwards(teams, weeks.slice(0, 1)).find((a) => a.id === "coinFlip")).toBeUndefined();
+    expect(final(weeks).find((a) => a.id === "coinFlip")).toMatchObject({ winners: [1, 2], record: { wins: 1, losses: 1, ties: 0 } });
+    expect(final(weeks.slice(0, 1)).find((a) => a.id === "coinFlip")).toBeUndefined();
     // Different .500 records (1-1 and 0-0-1) share it without naming a record.
     const mixed: Week[] = [
       { week: 1, scores: { 1: 100, 2: 90, 3: 95, 4: 95 }, bench: {}, opponents: { 1: 2, 2: 1, 3: 4, 4: 3 } },
       { week: 2, scores: { 1: 80, 2: 90 }, bench: {}, opponents: { 1: 2, 2: 1 } },
     ];
-    const coin = saltAwards(teams, mixed).find((a) => a.id === "coinFlip");
+    const coin = final(mixed).find((a) => a.id === "coinFlip");
     expect(coin?.winners).toEqual([1, 2, 3, 4]);
     expect(coin?.record).toBeUndefined();
     const split: Week[] = [{ week: 1, scores: { 1: 100, 2: 90, 3: 95, 4: 95 }, bench: {}, opponents: { 1: 2, 2: 1, 3: 4, 4: 3 } }];
     // Team 1 is 1-0, team 2 0-1, teams 3 and 4 tied 0-0-1: both .500 with the same record.
-    expect(saltAwards(teams, split).find((a) => a.id === "coinFlip")).toMatchObject({ winners: [3, 4], record: { wins: 0, losses: 0, ties: 1 } });
+    expect(final(split).find((a) => a.id === "coinFlip")).toMatchObject({ winners: [3, 4], record: { wins: 0, losses: 0, ties: 1 } });
   });
 
   // Week 3: 1 beats 4 (130-90), 2 beats 3 (110-100).
@@ -306,5 +317,58 @@ describe("playoffSpots", () => {
     expect(playoffSpots(12)).toBe(6);
     expect(playoffSpots(10, 10)).toBe(4);
     expect(playoffSpots(4)).toBe(3);
+  });
+});
+
+describe("front office awards", () => {
+  const find = (id: string, activity?: NonNullable<Parameters<typeof saltAwards>[2]>["activity"]) =>
+    saltAwards(teams, weeks, activity && { activity }).find((a) => a.id === id);
+
+  it("only appear with season activity", () => {
+    expect(find("wheelerDealer")).toBeUndefined();
+    expect(find("waiverWireAddict")).toBeUndefined();
+    expect(find("bigSpender")).toBeUndefined();
+  });
+
+  it("go to the most trades, adds and FAAB spent", () => {
+    const activity = {
+      1: { trades: 3, adds: 10, faabSpent: 40 },
+      2: { trades: 1, adds: 22, faabSpent: 95 },
+      3: { trades: 3, adds: 5, faabSpent: 0 },
+      4: { trades: 0, adds: 8, faabSpent: 12 },
+    };
+    expect(find("wheelerDealer", activity)).toMatchObject({ winners: [1, 3], value: 3 });
+    expect(find("waiverWireAddict", activity)).toMatchObject({ winners: [2], value: 22 });
+    expect(find("bigSpender", activity)).toMatchObject({ winners: [2], value: 95 });
+  });
+
+  it("skips trades nobody made and FAAB nobody spent", () => {
+    const none = { 1: { trades: 0, adds: 0, faabSpent: 0 }, 2: { trades: 0, adds: 0, faabSpent: 0 } };
+    expect(find("wheelerDealer", none)).toBeUndefined();
+    expect(find("waiverWireAddict", none)).toBeUndefined();
+    expect(find("bigSpender", none)).toBeUndefined();
+  });
+
+  it("uses the least FAAB left when that's all the site gives, unless nobody has spent", () => {
+    const left = { 1: { trades: 0, adds: 0, faabLeft: 60 }, 2: { trades: 0, adds: 0, faabLeft: 12 }, 3: { trades: 0, adds: 0, faabLeft: 100 } };
+    expect(find("bigSpender", left)).toMatchObject({ winners: [2], value: 12, faabLeft: true });
+    const untouched = { 1: { trades: 0, adds: 0, faabLeft: 100 }, 2: { trades: 0, adds: 0, faabLeft: 100 } };
+    expect(find("bigSpender", untouched)).toBeUndefined();
+  });
+
+  it("has no Big Spender when the league doesn't use FAAB", () => {
+    expect(find("bigSpender", { 1: { trades: 2, adds: 3 }, 2: { trades: 0, adds: 1 } })).toBeUndefined();
+  });
+});
+
+describe("Champion award", () => {
+  it("names the champion with their Salt Score, only when one is given", () => {
+    expect(saltAwards(teams, weeks).find((a) => a.id === "champion")).toBeUndefined();
+    // Team 4: Salt Score 55, half a win short of what its scores earned.
+    expect(saltAwards(teams, weeks, { champion: 4 }).find((a) => a.id === "champion")).toMatchObject({ winners: [4], value: 55, luck: -0.5 });
+  });
+
+  it("ignores a champion that isn't in the league", () => {
+    expect(saltAwards(teams, weeks, { champion: 99 }).find((a) => a.id === "champion")).toBeUndefined();
   });
 });

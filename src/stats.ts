@@ -76,6 +76,15 @@ function seedOrder(teams: Team[], records: Map<number, Record3>, points: Map<num
     .sort((a, b) => winPct(records.get(b)!) - winPct(records.get(a)!) || points.get(b)! - points.get(a)!);
 }
 
+/**
+ * How many teams make the playoffs: the league's own setting when it's sensible, otherwise
+ * 4, or 6 in leagues of 12 or more.
+ */
+export function playoffSpots(teams: number, fromLeague?: number) {
+  if (fromLeague && fromLeague >= 1 && fromLeague < teams) return fromLeague;
+  return Math.max(1, Math.min(teams - 1, teams >= 12 ? 6 : 4));
+}
+
 export interface RobbedRow {
   rosterId: number;
   /** Seed with the real schedule (1 = top). */
@@ -304,3 +313,112 @@ export const sumRecords = (records: Record3[]): Record3 =>
     (acc, r) => ({ wins: acc.wins + r.wins, losses: acc.losses + r.losses, ties: acc.ties + r.ties }),
     emptyRecord(),
   );
+
+const halfWins = (r: Record3) => r.wins + r.ties / 2;
+
+/** Points added to the Salt Score per win a team's record is short of what its scores earned. */
+export const SALT_PER_WIN = 10;
+
+export interface SaltScore {
+  /** 0–100: 50 means the record matches the scores; higher means unluckier. */
+  score: number;
+  /** Wins the scores earned: all-play win % times games played. */
+  expected: number;
+  /** Real wins, ties counting half. */
+  actual: number;
+}
+
+/**
+ * How robbed a team has been: wins its scores earned (all-play win % times games played)
+ * minus the wins it actually has, scaled so each missing win adds 10 to a neutral 50.
+ */
+export function saltScore(rosterId: number, weeks: Week[]): SaltScore {
+  const actual = actualRecord(rosterId, weeks);
+  const played = actual.wins + actual.losses + actual.ties;
+  const expected = winPct(allPlayRecord(rosterId, weeks)) * played;
+  const wins = halfWins(actual);
+  const score = Math.max(0, Math.min(100, Math.round(50 + SALT_PER_WIN * (expected - wins))));
+  return { score, expected, actual: wins };
+}
+
+export type AwardId = "robbed" | "luckyCharm" | "paperTiger" | "heartbreaker" | "photoFinish" | "punchingBag" | "ironDefense" | "benchWarmer" | "oracle" | "bagelMerchant" | "participation";
+
+export interface Award {
+  id: AwardId;
+  /** Every team tied for the award. */
+  winners: number[];
+  /** The winning number: wins short or over, losses, points, or for Paper Tiger the rank gap. */
+  value: number;
+  /** Paper Tiger only: the winner's record and points ranks. */
+  ranks?: { record: number; points: number };
+}
+
+/** Games decided by less than this many points count toward Heartbreaker and Photo Finish. */
+export const HEARTBREAK_MARGIN = 5;
+
+/**
+ * Season superlatives. An award is left out when nobody qualifies: no one short of their
+ * scores, no close games, no rank gap of at least 2, or no bench or lineup data (Yahoo).
+ * `playoffTeams` (falling back as in `playoffSpots`) decides who is too high in the standings
+ * for a Participation Trophy.
+ */
+export function saltAwards(teams: Team[], weeks: Week[], playoffTeams?: number): Award[] {
+  const rows = teams.map((t) => {
+    const id = t.rosterId;
+    let pf = 0, pa = 0, bench = 0, ghosts = 0, closeLosses = 0, closeWins = 0;
+    for (const w of weeks) {
+      const mine = w.scores[id];
+      if (mine === undefined) continue;
+      pf += mine;
+      bench += w.bench[id] ?? 0;
+      ghosts += w.ghosts?.[id] ?? 0;
+      const opp = w.opponents[id];
+      const theirs = opp === undefined ? undefined : w.scores[opp];
+      if (theirs === undefined) continue;
+      pa += theirs;
+      if (mine < theirs && theirs - mine < HEARTBREAK_MARGIN) closeLosses++;
+      if (mine > theirs && mine - theirs < HEARTBREAK_MARGIN) closeWins++;
+    }
+    const salt = saltScore(id, weeks);
+    return { id, pf, pa, bench, ghosts, closeLosses, closeWins, luck: salt.actual - salt.expected, pct: winPct(actualRecord(id, weeks)) };
+  });
+  type Row = (typeof rows)[number];
+  const recordRank = (r: Row) => 1 + rows.filter((o) => o.pct > r.pct || (o.pct === r.pct && o.pf > r.pf)).length;
+  const pointsRank = (r: Row) => 1 + rows.filter((o) => o.pf > r.pf).length;
+
+  const awards: Award[] = [];
+  /** The rows with the highest `score`, if it reaches `min`. */
+  function top(id: AwardId, score: (r: Row) => number, min: number, value = score) {
+    const best = Math.max(...rows.map(score));
+    if (!(best >= min)) return;
+    const winners = rows.filter((r) => Math.abs(score(r) - best) < 1e-9);
+    awards.push({ id, winners: winners.map((r) => r.id), value: value(winners[0]) });
+  }
+
+  top("robbed", (r) => -r.luck, 0.5, (r) => r.luck);
+  top("luckyCharm", (r) => r.luck, 0.5);
+  // One Paper Tiger: the biggest gap between points rank and standings, ties going to the better record.
+  const tiger = rows
+    .map((r) => ({ r, gap: pointsRank(r) - recordRank(r), record: recordRank(r) }))
+    .sort((a, b) => b.gap - a.gap || a.record - b.record)[0];
+  if (tiger && tiger.gap >= 2) {
+    awards.push({ id: "paperTiger", winners: [tiger.r.id], value: tiger.gap, ranks: { record: tiger.record, points: pointsRank(tiger.r) } });
+  }
+  top("heartbreaker", (r) => r.closeLosses, 1);
+  top("photoFinish", (r) => r.closeWins, 1);
+  top("punchingBag", (r) => r.pa, Number.MIN_VALUE);
+  top("ironDefense", (r) => -r.pa, -Infinity, (r) => r.pa);
+  if (weeks.some((w) => Object.keys(w.bench).length > 0)) {
+    top("benchWarmer", (r) => r.bench, Number.MIN_VALUE);
+    top("oracle", (r) => -r.bench, -Infinity, (r) => r.bench);
+  }
+  if (weeks.some((w) => w.ghosts)) top("bagelMerchant", (r) => r.ghosts, 1);
+
+  // Teams outside the playoff spots that weren't named above get one anyway. Teams in playoff
+  // position are left alone: a contender shouldn't get a consolation prize.
+  const cutoff = playoffSpots(rows.length, playoffTeams);
+  const named = new Set(awards.flatMap((a) => a.winners));
+  const leftOut = rows.filter((r) => !named.has(r.id) && recordRank(r) > cutoff).map((r) => r.id);
+  if (awards.length > 0 && leftOut.length > 0) awards.push({ id: "participation", winners: leftOut, value: leftOut.length });
+  return awards;
+}

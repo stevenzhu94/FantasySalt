@@ -181,11 +181,30 @@ export function benchPoints(matchups: EspnMatchup[]): Record<number, number> {
   return bench;
 }
 
-/** Turns an ESPN league (plus bench points per matchup period) into the app's league shape. */
+/** ESPN lineup slot for injured reserve; neither a starter nor bench. */
+const IR_SLOT = 21;
+
+/** Starters per team who scored zero or less. */
+export function ghostStarters(matchups: EspnMatchup[]): Record<number, number> {
+  const ghosts: Record<number, number> = {};
+  for (const m of matchups) {
+    for (const side of [m.home, m.away]) {
+      if (!side?.rosterForCurrentScoringPeriod) continue;
+      const zeros = side.rosterForCurrentScoringPeriod.entries.filter(
+        (e) => e.lineupSlotId !== BENCH_SLOT && e.lineupSlotId !== IR_SLOT && (e.playerPoolEntry?.appliedStatTotal ?? 0) <= 0,
+      ).length;
+      ghosts[side.teamId] = (ghosts[side.teamId] ?? 0) + zeros;
+    }
+  }
+  return ghosts;
+}
+
+/** Turns an ESPN league (plus bench points and zero-point starters per matchup period) into the app's league shape. */
 export function toLeagueData(
   league: EspnLeague,
   benchByPeriod: Map<number, Record<number, number>>,
   viewableSeasons: number[] = [league.seasonId],
+  ghostsByPeriod: Map<number, Record<number, number>> = new Map(),
 ): LeagueData {
   const leagueId = String(league.id);
   const members = new Map((league.members ?? []).map((m) => [m.id, m]));
@@ -220,7 +239,8 @@ export function toLeagueData(
     }
     const raw = benchByPeriod.get(period) ?? {};
     const bench = Object.fromEntries(Object.entries(raw).map(([id, pts]) => [id, round2(pts)]));
-    return { week: period, scores, bench, opponents };
+    const ghosts = ghostsByPeriod.get(period);
+    return { week: period, scores, bench, ...(ghosts && { ghosts }), opponents };
   });
 
   const seasons = [...new Set([league.seasonId, ...viewableSeasons])].sort((a, b) => b - a);
@@ -262,8 +282,7 @@ export async function loadEspnLeague(key: string): Promise<LeagueData> {
   // response around 80 KB instead of over 1 MB.
   const periods = completedRegularSeason(league).map(([p]) => p);
   const spans = league.settings.scheduleSettings.matchupPeriods ?? {};
-  const benchByPeriod = new Map(
-    await Promise.all(
+  const lineups = await Promise.all(
       periods.map(async (period) => {
         const scoringPeriods = spans[period] ?? [period];
         const parts = await Promise.all(
@@ -273,15 +292,21 @@ export async function loadEspnLeague(key: string): Promise<LeagueData> {
             }),
           ),
         );
-        const totals: Record<number, number> = {};
+        const bench: Record<number, number> = {};
+        const ghosts: Record<number, number> = {};
+        const add = (into: Record<number, number>, from: Record<number, number>) => {
+          for (const [id, n] of Object.entries(from)) into[Number(id)] = (into[Number(id)] ?? 0) + n;
+        };
         for (const part of parts) {
           const matchups = part.schedule.filter((m) => m.matchupPeriodId === period);
-          for (const [id, pts] of Object.entries(benchPoints(matchups))) totals[Number(id)] = (totals[Number(id)] ?? 0) + pts;
+          add(bench, benchPoints(matchups));
+          add(ghosts, ghostStarters(matchups));
         }
-        return [period, totals] as const;
+        return { period, bench, ghosts };
       }),
-    ),
   );
+  const benchByPeriod = new Map(lineups.map((l) => [l.period, l.bench]));
+  const ghostsByPeriod = new Map(lineups.map((l) => [l.period, l.ghosts]));
 
-  return toLeagueData(league, benchByPeriod, [season, ...(await pastSeasons)]);
+  return toLeagueData(league, benchByPeriod, [season, ...(await pastSeasons)], ghostsByPeriod);
 }

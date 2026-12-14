@@ -2,17 +2,17 @@
 
 Goofy "what if" stats for your Sleeper, ESPN or Yahoo fantasy football league. Managers enter their Sleeper username or league ID, an ESPN league ID or link, or sign in with Yahoo, then pick their team and see how they stack up:
 
-- **My Team:** actual vs. all-play record, luck, favorite victim/kryptonite, dream/nightmare schedule.
-- **Salt Shakeup:** your record if you played team X every single week.
-- **Schedule Swap:** your record if you'd had another team's schedule.
-- **Weekly Rank / Opponent Rank:** how often you (or your opponent) finished 1st…Nth in weekly scoring.
-- **Rank Breakdown:** average ranks, weeks in the top/bottom 3, and results against them.
+- **Overview:** your Salt Score (0–100, how far your record falls short of what your scores earned), actual vs. all-play record, luck, favorite victim/kryptonite, dream/nightmare schedule.
+- **What If:** Schedule Swap (your record with another team's schedule) and Salt Shakeup (your record if you played team X every single week).
+- **Robbed:** how many of the league's schedules would have put you in the playoffs.
+- **Awards:** season superlatives for the whole league, like Most Robbed, Lucky Charm, Paper Tiger, Heartbreaker and Bagel Merchant.
+- **Ranks:** how often you (or your opponent) finished 1st…Nth in weekly scoring, a rank breakdown, and division strength for leagues with divisions.
 
 Every view can be limited to "through week N", and past seasons are reachable from the season dropdown.
 
 It's a static site that talks directly to the free, public [Sleeper API](https://docs.sleeper.com/) and ESPN's unofficial fantasy API, so there's no backend and no passwords. ESPN leagues must be set to "viewable to public" (ESPN sets this per season, so older seasons that are still private are left out of the season picker). "Logging in" just remembers your league and team in the browser.
 
-Yahoo is the exception: its API only works for a signed-in league member and can't be called from a browser, so Yahoo requests go through a small Netlify function (at api.fantasysalt.com) in [`server/`](server/README.md). Users sign in on Yahoo's own page; the site never sees their password, and the function only allows read-only league requests. Yahoo leagues show no bench points (that would take one request per team per week).
+Yahoo is the exception: its API only works for a signed-in league member and can't be called from a browser, so Yahoo requests go through a small Netlify function (at api.fantasysalt.com) in [`server/`](server/README.md). Users sign in on Yahoo's own page; the site never sees their password, and the function only allows read-only league requests. Yahoo leagues show no bench points and skip the Bench Warmer, Oracle and Bagel Merchant awards (that would take one request per team per week).
 
 ## Development
 

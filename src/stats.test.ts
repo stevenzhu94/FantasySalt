@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   allPlayRecord, actualRecord, divisionStrength, rankFrequency, robbed, scheduleSwap, shakeup, summary,
-  matchupsVersus, sumRecords, weeklyRanks, winPct,
+  matchupsVersus, playoffSpots, saltAwards, saltScore, sumRecords, weeklyRanks, winPct,
 } from "./stats";
 import { demoLeague } from "./demo";
 import type { Team, Week } from "./types";
@@ -155,5 +155,94 @@ describe("sumRecords", () => {
   it("adds records", () => {
     expect(sumRecords([{ wins: 1, losses: 2, ties: 0 }, { wins: 3, losses: 0, ties: 1 }]))
       .toEqual({ wins: 4, losses: 2, ties: 1 });
+  });
+});
+
+describe("saltScore", () => {
+  it("adds 10 per win short of the all-play expectation, from a neutral 50", () => {
+    // Team 4: all-play 1-4-1 (.250) over 2 games = 0.5 expected wins, 0 real wins.
+    expect(saltScore(4, weeks)).toEqual({ score: 55, expected: 0.5, actual: 0 });
+    // Team 3: all-play 4-1-1 (.750) = 1.5 expected, 2 real: luckier than its scores.
+    expect(saltScore(3, weeks).score).toBe(45);
+  });
+
+  it("stays within 0–100", () => {
+    const { teams: t, weeks: w } = demoLeague();
+    for (const team of t) {
+      const { score } = saltScore(team.rosterId, w);
+      expect(score).toBeGreaterThanOrEqual(0);
+      expect(score).toBeLessThanOrEqual(100);
+    }
+  });
+});
+
+describe("saltAwards", () => {
+  const byId = (id: string) => saltAwards(teams, weeks).find((a) => a.id === id);
+
+  it("picks the unluckiest and luckiest teams", () => {
+    expect(byId("robbed")).toMatchObject({ winners: [4], value: -0.5 });
+    expect(byId("luckyCharm")).toMatchObject({ winners: [3], value: 0.5 });
+  });
+
+  it("leaves out awards nobody qualifies for", () => {
+    // No game is decided by under 5 points, and no team's points rank trails its record rank by 2+.
+    expect(byId("heartbreaker")).toBeUndefined();
+    expect(byId("photoFinish")).toBeUndefined();
+    expect(byId("paperTiger")).toBeUndefined();
+  });
+
+  it("names every team tied for an award", () => {
+    expect(byId("punchingBag")).toMatchObject({ winners: [4], value: 230 });
+    expect(byId("ironDefense")).toMatchObject({ winners: [3], value: 150 });
+    // Every team left 45 points on the bench.
+    expect(byId("benchWarmer")?.winners).toEqual([1, 2, 3, 4]);
+  });
+
+  it("gives a Participation Trophy to teams without another award, outside the playoff spots", () => {
+    // With bench awards every team is named somewhere; without them, teams 1 and 2 aren't.
+    expect(byId("participation")).toBeUndefined();
+    const noBench = weeks.map((w) => ({ ...w, bench: {} }));
+    const trophy = (playoffTeams?: number) => saltAwards(teams, noBench, playoffTeams).find((a) => a.id === "participation");
+    // Standings: 3, 2, 1, 4. With 2 spots, team 2 is in and only team 1 gets it.
+    expect(trophy(2)).toMatchObject({ winners: [1], value: 1 });
+    expect(trophy(1)).toMatchObject({ winners: [1, 2] });
+    expect(trophy(3)).toBeUndefined();
+    // No league setting: a 4-team league falls back to 3 spots, like the Robbed tab.
+    expect(trophy()).toBeUndefined();
+  });
+
+  it("gives Bagel Merchant to the most zero-point starters, only when lineups are known", () => {
+    expect(byId("bagelMerchant")).toBeUndefined();
+    const withGhosts = weeks.map((w, i) => ({ ...w, ghosts: { 1: 0, 2: i, 3: 1, 4: 0 } }));
+    expect(saltAwards(teams, withGhosts).find((a) => a.id === "bagelMerchant")).toMatchObject({ winners: [3], value: 2 });
+  });
+
+  it("skips the bench awards without bench data", () => {
+    const noBench = weeks.map((w) => ({ ...w, bench: {} }));
+    const awards = saltAwards(teams, noBench);
+    const ids = awards.map((a) => a.id);
+    expect(ids).not.toContain("benchWarmer");
+    expect(ids).not.toContain("oracle");
+  });
+
+  it("gives the demo league a Most Robbed team and consistent Paper Tiger ranks", () => {
+    const { teams: t, weeks: w } = demoLeague();
+    const awards = saltAwards(t, w);
+    const tiger = awards.find((a) => a.id === "paperTiger");
+    if (tiger) {
+      expect(tiger.winners).toHaveLength(1);
+      expect(tiger.ranks!.points - tiger.ranks!.record).toBe(tiger.value);
+    }
+    expect(awards.map((a) => a.id)).toContain("robbed");
+  });
+});
+
+describe("playoffSpots", () => {
+  it("uses the league's setting when it fits, otherwise 4, or 6 for 12+ teams", () => {
+    expect(playoffSpots(10, 6)).toBe(6);
+    expect(playoffSpots(10)).toBe(4);
+    expect(playoffSpots(12)).toBe(6);
+    expect(playoffSpots(10, 10)).toBe(4);
+    expect(playoffSpots(4)).toBe(3);
   });
 });

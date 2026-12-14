@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  actualRecord, allPlayRecord, rankFrequency, scheduleSwap, shakeup, summary, winPct,
+  actualRecord, allPlayRecord, rankFrequency, saltScore, scheduleSwap, shakeup, summary, winPct,
 } from "../stats";
 import type { Record3, Team, Week } from "../types";
 import { ordinal, showRecord, signedPct } from "../format";
 import { Avatar } from "./Avatar";
 import { Icon } from "./Icon";
 import { Matchup } from "./Matchup";
+import { SaltGauge, saltTier } from "./SaltGauge";
 import { ShareSheet, type ShareCardData } from "./ShareSheet";
 import { WeekSheet, weekCard, weekResult, type WeekResult } from "./WeekSheet";
 
@@ -60,9 +61,11 @@ export function Overview({
     const unluckyLosses = results.filter((r) => r.result === "loss" && r.rank <= 3).length;
 
     const tone: Tone | undefined = luck > 0.05 ? "good" : luck < -0.05 ? "bad" : undefined;
-    const luckLine = luck > 0.05 ? "You've won more than your scores deserve. Enjoy it while it lasts."
-      : luck < -0.05 ? "Your scores deserve a better record than this. Maximum salt."
-      : "Your record is about what your scores earned.";
+    const salt = saltScore(me, weeks).score;
+    const tier = saltTier(salt);
+    const otherSalt = others.map((t) => saltScore(t.rosterId, weeks).score);
+    const saltierThan = otherSalt.filter((x) => x < salt).length;
+    const lessSaltyThan = otherSalt.filter((x) => x > salt).length;
 
     const who = (t: Team, hide: boolean) => (hide ? "a leaguemate" : t.name);
     const whose = (t: Team, hide: boolean) => (hide ? "a leaguemate's" : `${t.name}'s`);
@@ -107,17 +110,25 @@ export function Overview({
         note: () => `You've faced a top-3 scorer ${row.oppTop3} times and lost ${row.lossesToTop3} of those.`,
       },
     ];
-    return { actual, allPlay, luck, tone, luckLine, pf, pfRank, tiles, results, unluckyLosses };
+    return { actual, allPlay, luck, tone, salt, tier, saltierThan, lessSaltyThan, others: others.length, pf, pfRank, tiles, results, unluckyLosses };
   }, [teams, weeks, me]);
 
+  // Ties count: "Saltiest" only when nobody else matches the score.
+  const saltierLine =
+    s.saltierThan === s.others ? "Saltiest team in the league"
+    : s.lessSaltyThan === s.others ? "Least salty team in the league"
+    : s.lessSaltyThan === 0 ? "Tied for saltiest in the league"
+    : s.saltierThan === 0 ? "Tied for least salty in the league"
+    : `Saltier than ${s.saltierThan} of ${s.others} ${s.others === 1 ? "team" : "teams"}`;
   const reportCard = (): ShareCardData => ({
-    eyebrow: `${team.name} · Luck`,
-    value: signedPct(s.luck),
-    tone: s.tone,
-    headline: s.luckLine,
+    eyebrow: `${team.name} · Salt Score`,
+    value: String(s.salt),
+    tone: s.tier.tone || undefined,
+    headline: `${s.tier.name}. ${s.tier.line}`,
     rows: [
       ["Actual record", showRecord(s.actual)],
       ["All-play record", showRecord(s.allPlay)],
+      ["Salt rank", saltierLine],
       ["Points scored", `${s.pf.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} (${ordinal(s.pfRank)})`],
     ],
     slug: "salt-report",
@@ -174,7 +185,7 @@ export function Overview({
         <Avatar team={team} size={30} />
         <div className="mini-text">
           <strong>{team.name} · {showRecord(s.actual)}</strong>
-          <span>Luck <b className={s.tone ?? ""}>{signedPct(s.luck)}</b></span>
+          <span>Salt Score <b className={s.tier.tone}>{s.salt}</b> · {s.tier.name}</span>
         </div>
         <button className="icon-btn primary" onClick={shareReport} aria-label="Share report" tabIndex={heroGone ? 0 : -1}>
           <Icon name="share" size={18} />
@@ -189,12 +200,22 @@ export function Overview({
           </div>
           {weekPicker}
         </div>
+        <div className="salt-score">
+          <SaltGauge score={s.salt} />
+          <div className="salt-score-text">
+            <span className="eyebrow">Salt Score</span>
+            <strong className={`salt-tier ${s.tier.tone}`}>{s.tier.name}</strong>
+            <p className="hero-line">{s.tier.line}</p>
+            <p className="muted small">
+              {s.others > 0 && <>{saltierLine.replace(/teams?$/, "$& in the league")}. </>}50 means your record matches your scores.
+            </p>
+          </div>
+        </div>
         <div className="hero-stats">
           <div><span>Actual</span><strong>{showRecord(s.actual)}</strong></div>
           <div><span>All-play</span><strong>{showRecord(s.allPlay)}</strong></div>
           <div><span>Luck</span><strong className={s.tone ?? ""}>{signedPct(s.luck)}</strong></div>
         </div>
-        <p className="hero-line">{s.luckLine}</p>
         <div className="hero-actions">
           <button className="primary" onClick={shareReport}><Icon name="share" size={18} /> Share report</button>
           <button className="ghost" onClick={copySummary} aria-label="Copy summary as text">

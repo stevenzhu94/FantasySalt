@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { benchPoints, espnLogo, isEspnKey, lastEspnLeague, rememberEspnLeague, parseEspnInput, toLeagueData, type EspnLeague, type EspnMatchup } from "./espn";
+import { benchPoints, espnLogo, ghostStarters, isEspnKey, lastEspnLeague, rememberEspnLeague, parseEspnInput, toLeagueData, type EspnLeague, type EspnMatchup } from "./espn";
 
 const side = (teamId: number, totalPoints: number, bench: number[] = []) => ({
   teamId,
@@ -83,6 +83,16 @@ describe("benchPoints", () => {
       { matchupPeriodId: 1, playoffTierType: "NONE", winner: "HOME", home: side(3, 80, []) },
     ];
     expect(benchPoints(m)).toEqual({ 1: 15.5, 2: 3, 3: 0 });
+  });
+});
+
+describe("ghostStarters", () => {
+  test("counts starters at zero or below, not bench or IR", () => {
+    const m: EspnMatchup[] = [
+      { matchupPeriodId: 1, playoffTierType: "NONE", winner: "HOME", home: side(1, 100, [0]), away: side(2, 0) },
+      { matchupPeriodId: 1, playoffTierType: "NONE", winner: "HOME", home: side(3, -1.5) },
+    ];
+    expect(ghostStarters(m)).toEqual({ 1: 0, 2: 1, 3: 1 });
   });
 });
 

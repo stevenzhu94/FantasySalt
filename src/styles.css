@@ -395,8 +395,22 @@ button.rb-row:focus-visible { outline: 2px solid var(--action); outline-offset: 
 .hero-stats div { display: flex; flex-direction: column; gap: 2px; }
 .hero-stats span { font-size: 0.85rem; color: var(--muted); }
 .hero-stats strong { font-family: var(--display); font-size: 2.8rem; line-height: 1; font-weight: 700; letter-spacing: -0.02em; }
-.hero-line { margin: 0; color: var(--ink-2); grid-column: 1; }
-.hero-actions { display: flex; gap: 8px; grid-column: 2; grid-row: 2 / span 2; align-self: end; }
+.hero-line { margin: 0; color: var(--ink-2); }
+.hero-actions { display: flex; gap: 8px; grid-column: 2; align-self: end; }
+/* Salt Score: half-circle gauge beside its tier and explanation. */
+.salt-score { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.salt-score-text { display: flex; flex-direction: column; gap: 4px; flex: 1 1 240px; min-width: 0; }
+.salt-score-text p { margin: 0; }
+.salt-tier { font-family: var(--display); font-size: 1.6rem; line-height: 1.1; }
+.salt-gauge { position: relative; width: 180px; flex: none; display: grid; justify-items: center; }
+.salt-gauge svg { width: 100%; height: auto; display: block; }
+.salt-gauge path { fill: none; stroke-width: 16; stroke-linecap: round; }
+.salt-gauge .track { stroke: var(--raised); }
+.salt-gauge .fill { stroke: var(--muted); }
+.salt-gauge.bad .fill { stroke: var(--loss-fill); }
+.salt-gauge.good .fill { stroke: var(--win-fill); }
+.salt-gauge-num { position: absolute; top: 42%; font-family: var(--display); font-size: 2.6rem; font-weight: 700; line-height: 1; }
+.salt-gauge-ends { display: flex; justify-content: space-between; width: 100%; font-size: 0.75rem; color: var(--muted); }
 .hero-actions button { min-height: 44px; }
 .good { color: var(--good); }
 .bad { color: var(--bad); }
@@ -431,6 +445,17 @@ button.rb-row:focus-visible { outline: 2px solid var(--action); outline-offset: 
   padding: 16px 14px 18px 18px;
 }
 .tile:hover { border-color: var(--line-strong); }
+/* Salt Awards: tiles like the Overview's; Most Robbed leads across the full width. */
+.awards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 12px; }
+.awards li { display: grid; }
+.awards li.lead { grid-column: 1 / -1; }
+.awards li.lead .award { background: var(--accent-soft); border-color: transparent; }
+.awards li.lead .award.mine { border-color: var(--mine); }
+.awards li.lead .award-winner { font-size: 2rem; }
+.award { width: 100%; }
+.award.mine { border: 2px solid var(--mine); }
+.award-winner { font-family: var(--display); font-size: 1.4rem; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.you-pill { display: inline-block; vertical-align: middle; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--mine); color: var(--bg); font-family: "Inter Variable", Inter, system-ui, sans-serif; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 .tile:active { background: var(--raised); }
 .tile-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .tile-label { font-size: 0.85rem; color: var(--muted); }
@@ -568,6 +593,9 @@ button.rb-row:focus-visible { outline: 2px solid var(--action); outline-offset: 
   .robbed-list { display: block; }
   .seed-tiles { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
   :root { --nav-h: 64px; }
+  /* View toggles span the width in equal parts, so four options fit on a phone. */
+  .sub-views { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; }
+  .sub-views button { padding: 6px 4px; font-size: 0.85rem; }
   .app { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px); }
   .hide-sm { display: none; }
   .topbar h1 { font-size: 1.15rem; }
@@ -595,7 +623,11 @@ button.rb-row:focus-visible { outline: 2px solid var(--action); outline-offset: 
   .hero-head h2 { font-size: 1.6rem; }
   .hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .hero-stats strong { font-size: 1.9rem; }
-  .hero-actions { grid-column: 1; grid-row: auto; }
+  .hero-actions { grid-column: 1; }
+  .salt-score { flex-wrap: nowrap; gap: 14px; }
+  .salt-gauge { width: 128px; }
+  .salt-gauge-num { font-size: 2rem; }
+  .salt-tier { font-size: 1.3rem; }
   .hero-actions .primary { flex: 1; }
   .hero-actions .ghost { width: 44px; padding: 0; }
 

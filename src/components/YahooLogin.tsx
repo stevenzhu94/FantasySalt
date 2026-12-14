@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { LeagueSummary } from "../sleeper";
 import { isSignedIn, signInUrl, signOut, yahooLeagues, YahooSignedOut } from "../yahoo";
+import { YahooAttribution } from "./YahooAttribution";
 
 type State =
   | { kind: "signed-out" }
@@ -75,6 +76,7 @@ export function YahooLogin({ onLeague }: { onLeague: (leagueId: string) => void 
           ))}
         </ul>
       )}
+      <p className="small"><YahooAttribution /></p>
     </>
   );
 }

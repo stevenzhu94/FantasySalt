@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { loadLeague } from "./league";
 import { rememberEspnLeague } from "./espn";
 import { isYahooKey, YahooSignedOut } from "./yahoo";
+import { YahooAttribution, YahooDataContext } from "./components/YahooAttribution";
 import { DEMO_LEAGUE_ID, demoLeague } from "./demo";
 import { storage } from "./storage";
 import type { LeagueData } from "./types";
@@ -123,7 +124,10 @@ export default function App({ yahooError }: { yahooError?: string }) {
     </label>
   );
 
+  const yahooData = !!data && !loading && isYahooKey(data.leagueId);
+
   return (
+    <YahooDataContext.Provider value={yahooData}>
     <div className="app">
       <header className="topbar">
         <h1><Icon name="salt" size={22} /> Fantasy Salt</h1>
@@ -205,9 +209,12 @@ export default function App({ yahooError }: { yahooError?: string }) {
       </main>
 
       <footer className="site-footer">
+        {yahooData && <p><YahooAttribution /></p>}
         <p>© {new Date().getFullYear()} Steven Zhu. All rights reserved.</p>
         <p>Shoutout to Yannick Vela, whose original Excel sheets and manual data tracking inspired this site.</p>
+        <p><a href="privacy.html">Privacy</a></p>
       </footer>
     </div>
+    </YahooDataContext.Provider>
   );
 }

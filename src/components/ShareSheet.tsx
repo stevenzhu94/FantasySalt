@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import { toBlob } from "html-to-image";
 import { Icon } from "./Icon";
 import { Sheet } from "./Sheet";
+import { useYahooData, YahooAttribution, YAHOO_ATTRIBUTION } from "./YahooAttribution";
 
 /** What a shareable card shows. Built fresh when the "hide names" toggle changes. */
 export interface ShareCardData {
@@ -37,18 +38,20 @@ const PREVIEW_HEIGHT = 270;
 const siteUrl = () => `${location.origin}${location.pathname}`;
 const siteLabel = () => `${location.host}${location.pathname}`.replace(/\/$/, "");
 
-function shareText(card: ShareCardData, league: string | null) {
+function shareText(card: ShareCardData, league: string | null, yahoo: boolean) {
   return [
     `${card.eyebrow}: ${card.value}`,
     card.headline,
     ...(card.rows ?? []).map(([k, v]) => `${k}: ${v}`),
     league ? `(${league})` : null,
     `How salty are you? ${siteUrl()}`,
+    yahoo ? YAHOO_ATTRIBUTION : null,
   ].filter(Boolean).join("\n");
 }
 
 const ShareCard = forwardRef<HTMLDivElement, { card: ShareCardData; format: Exclude<Format, "text">; league: string | null }>(
   function ShareCard({ card, format, league }, ref) {
+    const yahoo = useYahooData();
     const [w, h] = SIZES[format];
     const rows = format === "square" ? [] : (card.rows ?? []).slice(0, format === "story" ? 4 : 3);
     return (
@@ -73,6 +76,7 @@ const ShareCard = forwardRef<HTMLDivElement, { card: ShareCardData; format: Excl
           <strong>How salty are you?</strong>
           <span>{siteLabel()}</span>
         </div>
+        {yahoo && <div className="sc-credit"><YahooAttribution link={false} /></div>}
       </div>
     );
   },
@@ -92,7 +96,8 @@ export function ShareSheet({
   const [status, setStatus] = useState<string>();
   const card = useMemo(() => make(hideNames), [make, hideNames]);
   const leagueLabel = showLeague ? league : null;
-  const text = shareText(card, leagueLabel);
+  const yahoo = useYahooData();
+  const text = shareText(card, leagueLabel, yahoo);
   const cardRef = useRef<HTMLDivElement>(null);
 
   // Render the PNG ahead of time: iOS only allows the share sheet right after a tap,

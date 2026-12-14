@@ -1,0 +1,7 @@
+{
+  "name": "fantasysalt-api",
+  "private": true,
+  "type": "module",
+  "description": "Netlify functions that sign users in with Yahoo and fetch their league data for fantasysalt.com",
+  "engines": { "node": "22.x" }
+}

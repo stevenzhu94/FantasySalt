@@ -1,0 +1,13 @@
+# Netlify settings for the Fantasy Salt API. In the Netlify UI, set Base directory to "server";
+# everything below is relative to it.
+[build]
+  # No build step: Netlify bundles the functions itself.
+  command = "echo 'Nothing to build'"
+  publish = "public"
+  # Skip deploys for commits that don't touch server/ (exit 0 = skip). A redeploy of the same
+  # commit (e.g. "Trigger deploy" after changing environment variables) always builds.
+  ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- ."
+
+[functions]
+  directory = "functions"
+  node_bundler = "esbuild"

@@ -30,6 +30,8 @@ export interface LeagueData {
   /** Empty when the league has no divisions. */
   divisions: Division[];
   weeks: Week[];
+  /** How many teams make the playoffs, when the site says. */
+  playoffTeams?: number;
   /** Other seasons of the same league, newest first. */
   history: { leagueId: string; season: string }[];
 }

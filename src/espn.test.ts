@@ -124,6 +124,13 @@ describe("toLeagueData", () => {
     ]);
   });
 
+  test("playoff spots come from the schedule settings, when ESPN has them", () => {
+    expect(data.playoffTeams).toBeUndefined();
+    const l = league();
+    l.settings.scheduleSettings.playoffTeamCount = 6;
+    expect(toLeagueData(l, new Map()).playoffTeams).toBe(6);
+  });
+
   test("multiple divisions are numbered from 1", () => {
     const l = league();
     l.settings.scheduleSettings.divisions = [{ id: 0, name: "East" }, { id: 1, name: "West" }];

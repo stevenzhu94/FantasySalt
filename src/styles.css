@@ -224,6 +224,29 @@ th, td { padding: 6px 10px; text-align: center; white-space: nowrap; }
 .matrix tr.mine td { font-weight: 700; }
 .matrix td.actual { outline: 2px solid var(--ink); outline-offset: -2px; font-weight: 700; }
 .summary thead th { white-space: normal; min-width: 90px; }
+.odds { display: inline-flex; align-items: center; gap: 8px; }
+.odds-bar { width: 64px; height: 8px; border-radius: 4px; background: var(--raised); overflow: hidden; }
+.odds-bar span { display: block; height: 100%; background: var(--win-fill); }
+.robbed-list { display: none; list-style: none; margin: 0; padding: 0; }
+.robbed-list li { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-top: 1px solid var(--line); }
+.robbed-list li:first-child { border-top: 0; }
+.robbed-list li.mine { box-shadow: inset 4px 0 0 var(--mine); }
+.robbed-list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.robbed-list-head strong { min-width: 0; overflow-wrap: anywhere; }
+.robbed-list .odds { display: flex; }
+.robbed-list .odds-bar { flex: 1; }
+.robbed-mine { margin-top: 12px; padding: 16px; }
+.robbed-mine h3 { margin: 0; font-size: 1.05rem; font-family: var(--display); }
+.robbed-mine p { margin: 4px 0 12px; }
+.seed-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.seed-tile { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; min-width: 0; }
+.seed-tile.win { background: var(--win-bg); }
+.seed-tile.loss { background: var(--loss-bg); }
+.seed-tile.win .seed-num { color: var(--good); }
+.seed-tile.loss .seed-num { color: var(--bad); }
+.seed-tile.actual { outline: 2px solid var(--ink); outline-offset: -2px; }
+.seed-num { font-family: var(--display); font-size: 1.5rem; font-weight: 700; line-height: 1.1; }
+.seed-name { overflow-wrap: anywhere; }
 button.sort { background: none; color: inherit; padding: 0; min-height: 0; font-weight: 600; border-radius: 0; }
 
 .shakeup-grid {
@@ -475,6 +498,9 @@ button.sort { background: none; color: inherit; padding: 0; min-height: 0; font-
 
 /* ---- Phones ---- */
 @media (max-width: 640px) {
+  .robbed-table { display: none; }
+  .robbed-list { display: block; }
+  .seed-tiles { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
   :root { --nav-h: 64px; }
   .app { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px); }
   .hide-sm { display: none; }

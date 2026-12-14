@@ -60,6 +60,7 @@ async function get(path: string): Promise<any> {
     signOut();
     throw new YahooSignedOut();
   }
+  if (res.status === 429) throw new Error("Too many Yahoo requests at once. Please wait a minute and try again.");
   if (!res.ok) throw new Error(`Yahoo request failed (${res.status})`);
   return (await res.json()).fantasy_content;
 }

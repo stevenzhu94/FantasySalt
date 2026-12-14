@@ -15,6 +15,7 @@ GitHub Pages. Only this folder runs on Netlify, at `https://api.fantasysalt.com`
 - Only the read-only league paths listed in `lib/yahoo.ts` are proxied.
 - Sign-in only returns to sites in `ALLOWED_ORIGINS`, and only those sites can read responses.
 - A random `state` value, kept in a short-lived HttpOnly cookie, protects the sign-in flow.
+- Netlify rate-limits each IP address to 10 sign-ins and 150 Yahoo data requests per minute, and answers 429 beyond that. The limits are set in `functions/yahoo-login.ts` and `functions/yahoo-fantasy.ts`. The free plan allows only two such rules, so the callback has none: it rejects anything that isn't a real sign-in without calling Yahoo.
 
 ## Layout: easy to move hosts later
 

@@ -22,6 +22,9 @@ export function Login({ onLeague, error }: { onLeague: (leagueId: string) => voi
     const saved = storage.get(SOURCE_KEY);
     return isSource(saved) ? saved : "sleeper";
   });
+  // An `error` from the app (a failed Yahoo sign-in, a league that wouldn't load) is about the tab
+  // this opened on, so it isn't shown on the other tabs.
+  const [errorSource] = useState(source);
   const [user, setUser] = useState<string | null>(() => storage.get(USER_KEY));
   const [lastEspn] = useState(lastEspnLeague);
   const [query, setQuery] = useState("");
@@ -165,7 +168,9 @@ export function Login({ onLeague, error }: { onLeague: (leagueId: string) => voi
         </>
       )}
       {source === "sleeper" && user && busy && <p className="muted">Loading leagues…</p>}
-      {(lookupError || error) && <p className="error">{lookupError || error}</p>}
+      {(lookupError || (source === errorSource && error)) && (
+        <p className="error">{lookupError || error}</p>
+      )}
       {source === "sleeper" && leagues && leagues.length > 0 && (
         <ul className="pick-list">
           {leagues.map((l) => (

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { errorDetail, flat, items, isYahooKey, toTeams, toWeek, yahooLogo } from "./yahoo";
+import { errorDetail, flat, items, isYahooKey, playoffTeams, toTeams, toWeek, yahooLogo } from "./yahoo";
 
 // Shapes follow Yahoo's JSON: numbered collections with a count, and resources as arrays of
 // one-key objects with the metadata nested one array deeper.
@@ -97,4 +97,10 @@ test("errorDetail reads Yahoo's reason from JSON, XML or plain text", () => {
   expect(errorDetail('<?xml version="1.0"?><error><description>You are not allowed to view this page.</description></error>')).toBe("You are not allowed to view this page.");
   expect(errorDetail("<html><body><h1>Forbidden</h1></body></html>")).toBe("Forbidden");
   expect(errorDetail("")).toBe("");
+});
+
+test("playoff spots only when the league has playoffs", () => {
+  expect(playoffTeams({ uses_playoff: "1", num_playoff_teams: "6" })).toBe(6);
+  expect(playoffTeams({ uses_playoff: "0", num_playoff_teams: "6" })).toBeUndefined();
+  expect(playoffTeams({ uses_playoff: "1" })).toBeUndefined();
 });

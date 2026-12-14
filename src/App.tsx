@@ -10,16 +10,18 @@ import { TeamPicker } from "./components/TeamPicker";
 import { Overview } from "./components/Overview";
 import { Shakeup } from "./components/Shakeup";
 import { ScheduleSwap } from "./components/ScheduleSwap";
+import { Robbed } from "./components/Robbed";
 import { Ranks, type RankView } from "./components/Ranks";
 import { Divisions } from "./components/Divisions";
 import { Avatar } from "./components/Avatar";
 import { Icon, type IconName } from "./components/Icon";
 
-type Tab = "me" | "shakeup" | "swap" | "ranks" | "divisions";
+type Tab = "me" | "shakeup" | "swap" | "robbed" | "ranks" | "divisions";
 const TABS: readonly { id: Tab; label: string; short: string; icon: IconName }[] = [
   { id: "me", label: "Overview", short: "Overview", icon: "overview" },
   { id: "shakeup", label: "Salt Shakeup", short: "Shakeup", icon: "shakeup" },
   { id: "swap", label: "Schedule Swap", short: "Swap", icon: "swap" },
+  { id: "robbed", label: "Robbed", short: "Robbed", icon: "trophy" },
   { id: "ranks", label: "Ranks", short: "Ranks", icon: "ranks" },
   { id: "divisions", label: "Divisions", short: "Divisions", icon: "divisions" },
 ];
@@ -178,6 +180,7 @@ export default function App({ yahooError }: { yahooError?: string }) {
               )}
               {tab === "shakeup" && <Shakeup teams={data.teams} weeks={weeks} divisions={data.divisions} me={me} />}
               {tab === "swap" && <ScheduleSwap teams={data.teams} weeks={weeks} me={me} />}
+              {tab === "robbed" && <Robbed key={data.leagueId} teams={data.teams} weeks={weeks} me={me} playoffTeams={data.playoffTeams} />}
               {tab === "ranks" && <Ranks teams={data.teams} weeks={weeks} me={me} view={rankView} onView={setRankView} />}
               {tab === "divisions" && data.divisions.length > 0 && (
                 <Divisions teams={data.teams} weeks={weeks} divisions={data.divisions} me={me} />

@@ -53,6 +53,7 @@ export function demoLeague(): LeagueData {
     teams,
     divisions: [{ id: 1, name: "Salt Flats" }, { id: 2, name: "Brine Pit" }],
     weeks,
+    playoffTeams: 4,
     history: [{ leagueId: DEMO_LEAGUE_ID, season: "2025" }],
   };
 }

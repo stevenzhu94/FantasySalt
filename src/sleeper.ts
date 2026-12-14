@@ -24,7 +24,7 @@ interface SleeperLeague {
   season: string;
   status: string;
   previous_league_id: string | null;
-  settings: { playoff_week_start?: number; divisions?: number };
+  settings: { playoff_week_start?: number; playoff_teams?: number; divisions?: number };
   metadata?: Record<string, string> | null;
 }
 
@@ -162,6 +162,7 @@ export async function loadLeague(leagueId: string): Promise<LeagueData> {
     teams,
     divisions,
     weeks: weeks.filter((w): w is Week => w !== null),
+    playoffTeams: league.settings.playoff_teams || undefined,
     history,
   };
 }

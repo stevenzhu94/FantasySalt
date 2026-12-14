@@ -66,6 +66,55 @@ export function scheduleSwap(teams: Team[], weeks: Week[]): Record<number, Recor
   return out;
 }
 
+/**
+ * Playoff seeds from records: best win % first (ties count half), then most points scored.
+ * Real leagues may also seed division winners first; that isn't modeled.
+ */
+function seedOrder(teams: Team[], records: Map<number, Record3>, points: Map<number, number>): number[] {
+  return teams
+    .map((t) => t.rosterId)
+    .sort((a, b) => winPct(records.get(b)!) - winPct(records.get(a)!) || points.get(b)! - points.get(a)!);
+}
+
+export interface RobbedRow {
+  rosterId: number;
+  /** Seed with the real schedule (1 = top). */
+  actualSeed: number;
+  /** Schedule owner's rosterId -> this team's seed had it played that schedule. */
+  seeds: Record<number, number>;
+}
+
+/**
+ * Robbed: for every team x and every schedule y, x and y trade schedules (as in Schedule Swap,
+ * so y gets x's) and the whole league is re-seeded. Everyone else's games against x or y change
+ * opponent too, so each scenario is a complete, consistent season. y = x is the real season.
+ */
+export function robbed(teams: Team[], weeks: Week[]): RobbedRow[] {
+  const points = new Map(teams.map((t) => [t.rosterId, 0]));
+  for (const w of weeks) {
+    for (const t of teams) points.set(t.rosterId, points.get(t.rosterId)! + (w.scores[t.rosterId] ?? 0));
+  }
+  return teams.map((x) => {
+    const seeds: Record<number, number> = {};
+    for (const y of teams) {
+      const slot = (id: number) => (id === x.rosterId ? y.rosterId : id === y.rosterId ? x.rosterId : id);
+      const records = new Map(teams.map((t) => [t.rosterId, emptyRecord()]));
+      for (const w of weeks) {
+        for (const t of teams) {
+          const real = w.opponents[slot(t.rosterId)];
+          if (real === undefined) continue;
+          const mine = w.scores[t.rosterId];
+          const theirs = w.scores[slot(real)];
+          if (mine === undefined || theirs === undefined) continue;
+          tally(records.get(t.rosterId)!, mine, theirs);
+        }
+      }
+      seeds[y.rosterId] = seedOrder(teams, records, points).indexOf(x.rosterId) + 1;
+    }
+    return { rosterId: x.rosterId, actualSeed: seeds[x.rosterId], seeds };
+  });
+}
+
 export interface MatchupRow {
   week: number;
   /** bench is undefined when the league's source has no bench points (Yahoo). */

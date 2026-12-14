@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  allPlayRecord, actualRecord, divisionStrength, rankFrequency, scheduleSwap, shakeup, summary,
+  allPlayRecord, actualRecord, divisionStrength, rankFrequency, robbed, scheduleSwap, shakeup, summary,
   matchupsVersus, sumRecords, weeklyRanks, winPct,
 } from "./stats";
 import { demoLeague } from "./demo";
@@ -68,6 +68,27 @@ describe("scheduleSwap", () => {
     const { teams: t, weeks: w } = demoLeague();
     const s = scheduleSwap(t, w);
     for (const x of t) expect(s[x.rosterId][x.rosterId]).toEqual(actualRecord(x.rosterId, w));
+  });
+});
+
+describe("robbed", () => {
+  it("seeds by record, then points scored", () => {
+    // Records 1-1, 1-1, 2-0, 0-2; team 2 outscored team 1 (200 to 170).
+    const seeds = Object.fromEntries(robbed(teams, weeks).map((r) => [r.rosterId, r.actualSeed]));
+    expect(seeds).toEqual({ 3: 1, 2: 2, 1: 3, 4: 4 });
+  });
+
+  it("re-seeds the whole league when x and y trade schedules", () => {
+    // Teams 1 and 2 trade: everyone goes 1-1, so points decide and team 1 (170) is last.
+    const row = robbed(teams, weeks).find((r) => r.rosterId === 1)!;
+    expect(row.seeds[2]).toBe(4);
+    expect(row.seeds[1]).toBe(row.actualSeed);
+  });
+
+  it("gives every team a different real seed", () => {
+    const { teams: t, weeks: w } = demoLeague();
+    const seeds = robbed(t, w).map((r) => r.actualSeed).sort((a, b) => a - b);
+    expect(seeds).toEqual(t.map((_, i) => i + 1));
   });
 });
 

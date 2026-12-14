@@ -188,6 +188,12 @@ async function seasonHistory(meta: Record<string, any>) {
   return history;
 }
 
+/** How many teams make the playoffs, from a league's flattened settings. Yahoo sends numbers as strings. */
+export function playoffTeams(settings: any): number | undefined {
+  if (String(settings.uses_playoff) !== "1") return undefined;
+  return Number(settings.num_playoff_teams) || undefined;
+}
+
 export async function loadYahooLeague(key: string): Promise<LeagueData> {
   const match = key.match(KEY);
   if (!match) throw new Error(`Not a Yahoo league key: ${key}`);
@@ -225,6 +231,7 @@ export async function loadYahooLeague(key: string): Promise<LeagueData> {
     teams: toTeams(flat(teamsRes.league).teams, hasDivisions),
     divisions,
     weeks: weeks.filter((w): w is Week => w !== null),
+    playoffTeams: playoffTeams(settings),
     history,
   };
 }

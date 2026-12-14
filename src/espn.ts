@@ -79,6 +79,7 @@ export interface EspnLeague {
     name: string;
     scheduleSettings: {
       matchupPeriodCount: number;
+      playoffTeamCount?: number;
       divisions?: { id: number; name: string }[];
       /** Matchup period -> the NFL weeks (scoring periods) it spans. */
       matchupPeriods?: Record<string, number[]>;
@@ -231,6 +232,7 @@ export function toLeagueData(
     teams,
     divisions,
     weeks,
+    playoffTeams: league.settings.scheduleSettings.playoffTeamCount || undefined,
     history: seasons.map((s) => ({ leagueId: espnKey(leagueId, s), season: String(s) })),
   };
 }

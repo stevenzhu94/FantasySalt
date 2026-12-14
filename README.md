@@ -5,7 +5,7 @@ Goofy "what if" stats for your Sleeper, ESPN or Yahoo fantasy football league. M
 - **Overview:** your Salt Score (0–100, how far your record falls short of what your scores earned), actual vs. all-play record, luck, favorite victim/kryptonite, dream/nightmare schedule.
 - **What If:** Schedule Swap (your record with another team's schedule) and Salt Shakeup (your record if you played team X every single week).
 - **Robbed:** how many of the league's schedules would have put you in the playoffs.
-- **Awards:** season superlatives for the whole league, like Most Robbed, Lucky Charm, Paper Tiger, Heartbreaker and Bagel Merchant.
+- **Awards:** season superlatives for the whole league, like Most Robbed, Lucky Charm, Paper Tiger, Heartbreaker and Bagel Merchant. Once the season is over, a Season wrap-up section adds the champion (with their Salt Score) and the most trades, waiver pickups and FAAB spent.
 - **Ranks:** how often you (or your opponent) finished 1st…Nth in weekly scoring, a rank breakdown, and division strength for leagues with divisions.
 
 Every view can be limited to "through week N", and past seasons are reachable from the season dropdown.

@@ -130,7 +130,8 @@ input { flex: 1; min-width: 0; }
 .topbar h1 .icon { color: var(--accent); }
 .league-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-left: auto; }
 .league-name { font-weight: 600; }
-.me-chip { padding: 4px 12px 4px 4px; }
+/* The avatar fills the chip's height (36px + 1px padding + 1px border = 40px). */
+.me-chip { padding: 1px 14px 1px 1px; }
 
 .card {
   background: var(--surface);
@@ -448,6 +449,8 @@ button.rb-row:focus-visible { outline: 2px solid var(--action); outline-offset: 
 /* Salt Awards: tiles like the Overview's; Most Robbed leads across the full width. */
 .award-group + .award-group { margin-top: 28px; }
 .award-group h3 { margin: 0 0 10px; }
+.award-group h3:has(+ .award-group-note) { margin-bottom: 2px; }
+.award-group-note { margin: 0 0 10px; }
 .awards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 12px; }
 .awards li { display: grid; }
 .awards li.lead { grid-column: 1 / -1; }
@@ -600,6 +603,8 @@ button.rb-row:focus-visible { outline: 2px solid var(--action); outline-offset: 
   .sub-views button { padding: 6px 4px; font-size: 0.85rem; }
   .app { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px); }
   .hide-sm { display: none; }
+  /* Name hidden: the chip is just the avatar, in a circle. */
+  .me-chip { padding: 1px; }
   .topbar h1 { font-size: 1.15rem; }
   .league-meta { gap: 6px; }
 

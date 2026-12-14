@@ -1,4 +1,4 @@
-import type { Division, LeagueData, Team, Week } from "./types";
+import type { Division, LeagueData, Team, TeamActivity, Week } from "./types";
 import type { LeagueSummary } from "./sleeper";
 import { storage } from "./storage";
 
@@ -147,6 +147,33 @@ export function toTeams(teamsCollection: any, hasDivisions: boolean): Team[] {
   });
 }
 
+/**
+ * Season totals per team from a league's /teams resource: trades, moves (adds) and, in FAAB
+ * leagues, the FAAB left. Yahoo doesn't say how much was spent.
+ */
+export function yahooActivity(teamsCollection: any, usesFaab: boolean): Record<number, TeamActivity> {
+  return Object.fromEntries(
+    items(teamsCollection, "team").map((raw) => {
+      const t = flat(raw);
+      const left = t.faab_balance === undefined || t.faab_balance === "" ? NaN : Number(t.faab_balance);
+      return [
+        Number(t.team_id),
+        {
+          trades: Number(t.number_of_trades) || 0,
+          adds: Number(t.number_of_moves) || 0,
+          ...(usesFaab && Number.isFinite(left) && { faabLeft: left }),
+        },
+      ];
+    }),
+  );
+}
+
+/** The champion from a finished league's /standings teams: the team ranked 1st. */
+export function yahooChampion(teamsCollection: any): number | undefined {
+  const first = items(teamsCollection, "team").map(flat).find((t) => Number(t.team_standings?.rank) === 1);
+  return first ? Number(first.team_id) : undefined;
+}
+
 /** One week from a /scoreboard;week=N resource, or null unless it's a finished regular-season week. */
 export function toWeek(week: number, scoreboard: any): Week | null {
   const matchups = items(items(scoreboard, "matchups")[0], "matchup");
@@ -215,20 +242,27 @@ export async function loadYahooLeague(key: string): Promise<LeagueData> {
   const regularEnd = String(settings.uses_playoff) === "1" && Number(settings.playoff_start_week) > start
     ? Number(settings.playoff_start_week) - 1
     : end;
-  const last = String(league.is_finished) === "1" ? regularEnd : Math.min(regularEnd, Number(league.current_week) || 0);
+  const seasonOver = String(league.is_finished) === "1";
+  const last = seasonOver ? regularEnd : Math.min(regularEnd, Number(league.current_week) || 0);
   const weekNums = Array.from({ length: Math.max(0, last - start + 1) }, (_, i) => start + i);
 
-  const [teamsRes, weeks, history] = await Promise.all([
+  const [teamsRes, weeks, history, standingsRes] = await Promise.all([
     get(`/league/${leagueKey}/teams`),
     Promise.all(weekNums.map(async (w) => toWeek(w, flat((await get(`/league/${leagueKey}/scoreboard;week=${w}`)).league).scoreboard))),
     seasonHistory(league),
+    // Final standings name the champion; only needed, and optional, once the season is over.
+    seasonOver ? get(`/league/${leagueKey}/standings`).catch(() => null) : Promise.resolve(null),
   ]);
+  const champion = standingsRes ? yahooChampion(flat(flat(standingsRes.league).standings).teams) : undefined;
 
   return {
     leagueId: yahooKey(leagueKey),
     name: String(league.name),
     season: String(league.season),
     teams: toTeams(flat(teamsRes.league).teams, hasDivisions),
+    seasonOver,
+    ...(seasonOver && { activity: yahooActivity(flat(teamsRes.league).teams, String(settings.uses_faab) === "1") }),
+    ...(champion !== undefined && { champion }),
     divisions,
     weeks: weeks.filter((w): w is Week => w !== null),
     playoffTeams: playoffTeams(settings),

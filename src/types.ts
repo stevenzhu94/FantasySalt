@@ -24,6 +24,17 @@ export interface Week {
   opponents: Record<number, number>;
 }
 
+/** A team's moves over a whole season. */
+export interface TeamActivity {
+  trades: number;
+  /** Players added off waivers or free agency. */
+  adds: number;
+  /** FAAB spent, when the site reports it (Sleeper, ESPN). */
+  faabSpent?: number;
+  /** FAAB left, when that's all the site reports (Yahoo). */
+  faabLeft?: number;
+}
+
 export interface LeagueData {
   leagueId: string;
   name: string;
@@ -34,6 +45,12 @@ export interface LeagueData {
   weeks: Week[];
   /** How many teams make the playoffs, when the site says. */
   playoffTeams?: number;
+  /** True once the site reports the whole season, playoffs included, as finished. */
+  seasonOver?: boolean;
+  /** rosterId -> season totals of trades, pickups and FAAB. Only loaded once the season is over. */
+  activity?: Record<number, TeamActivity>;
+  /** rosterId of the league champion. Only loaded once the season is over. */
+  champion?: number;
   /** Other seasons of the same league, newest first. */
   history: { leagueId: string; season: string }[];
 }

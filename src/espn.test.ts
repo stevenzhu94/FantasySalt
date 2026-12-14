@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { benchPoints, espnLogo, ghostStarters, isEspnKey, lastEspnLeague, rememberEspnLeague, parseEspnInput, toLeagueData, type EspnLeague, type EspnMatchup } from "./espn";
+import { benchPoints, espnActivity, espnChampion, espnLogo, espnSeasonOver, ghostStarters, isEspnKey, lastEspnLeague, rememberEspnLeague, parseEspnInput, toLeagueData, type EspnLeague, type EspnMatchup } from "./espn";
 
 const side = (teamId: number, totalPoints: number, bench: number[] = []) => ({
   teamId,
@@ -170,4 +170,43 @@ test("remembers the last ESPN league by ID, not season, and ignores Sleeper leag
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+describe("season over and activity", () => {
+  test("over only once every game is decided and the final scoring period is reached", () => {
+    // The default test league still has an undecided week-3 game.
+    expect(espnSeasonOver(league())).toBe(false);
+    const decided = league().schedule.map((m) => ({ ...m, winner: m.winner === "UNDECIDED" ? ("HOME" as const) : m.winner }));
+    expect(espnSeasonOver(league({ schedule: decided }))).toBe(true);
+    expect(espnSeasonOver(league({ schedule: decided, status: { latestScoringPeriod: 16, finalScoringPeriod: 17 } }))).toBe(false);
+    expect(espnSeasonOver(league({ schedule: decided, status: { latestScoringPeriod: 17, finalScoringPeriod: 17 } }))).toBe(true);
+  });
+
+  test("activity reads each team's transaction counter, with FAAB only when the league uses it", () => {
+    const base = league();
+    const teams = base.teams.map((t, i) => ({ ...t, transactionCounter: { trades: i, acquisitions: 10 + i, acquisitionBudgetSpent: 5 * i } }));
+    expect(espnActivity({ ...base, teams })[2]).toEqual({ trades: 1, adds: 11 });
+    const faab = { ...base, teams, settings: { ...base.settings, acquisitionSettings: { isUsingAcquisitionBudget: true } } };
+    expect(espnActivity(faab)[3]).toEqual({ trades: 2, adds: 12, faabSpent: 10 });
+  });
+});
+
+describe("espnChampion", () => {
+  const bracket = (...games: EspnMatchup[]) => league({ schedule: [matchup(1, 1, 2), ...games] });
+
+  test("the winner of the winners bracket's last game", () => {
+    expect(espnChampion(bracket(
+      matchup(4, 1, 2, "HOME", "WINNERS_BRACKET"), matchup(4, 3, 4, "AWAY", "WINNERS_BRACKET"),
+      matchup(5, 1, 4, "AWAY", "WINNERS_BRACKET"),
+      // Consolation games don't count.
+      matchup(5, 2, 3, "HOME", "WINNERS_CONSOLATION_LADDER"),
+    ))).toBe(4);
+  });
+
+  test("nothing when the final isn't decided, or can't be told apart", () => {
+    expect(espnChampion(bracket(matchup(5, 1, 4, "UNDECIDED", "WINNERS_BRACKET")))).toBeUndefined();
+    expect(espnChampion(bracket(matchup(5, 1, 4, "HOME", "WINNERS_BRACKET"), matchup(5, 2, 3, "HOME", "WINNERS_BRACKET")))).toBeUndefined();
+    expect(espnChampion(league())).toBe(1);
+    expect(espnChampion(league({ schedule: [matchup(1, 1, 2)] }))).toBeUndefined();
+  });
 });

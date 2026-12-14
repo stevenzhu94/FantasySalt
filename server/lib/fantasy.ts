@@ -45,10 +45,13 @@ export async function fantasy(request: Request) {
       res = await fetchFantasy(path, tokens.access);
     }
     if (res.status === 401) return json({ error: "signed-out" }, 401);
+    const body = await res.text();
+    // Shows up in Netlify's function logs. Only the path and Yahoo's error, never tokens.
+    if (!res.ok) console.error(`Yahoo answered ${res.status} for ${path}: ${body.slice(0, 500)}`);
     const extra: Record<string, string> = refreshed
       ? { "X-Yahoo-Session": await seal("session", tokens, secret) }
       : {};
-    return new Response(await res.text(), {
+    return new Response(body, {
       status: res.status,
       headers: { "Content-Type": "application/json", "Cache-Control": "private, no-store", ...cors, ...extra },
     });

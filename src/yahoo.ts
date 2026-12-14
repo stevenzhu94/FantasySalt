@@ -61,6 +61,8 @@ async function get(path: string): Promise<any> {
     throw new YahooSignedOut();
   }
   if (res.status === 429) throw new Error("Too many Yahoo requests at once. Please wait a minute and try again.");
+  // Not a member of this league, or a sign-in without Fantasy Sports access.
+  if (res.status === 403) throw new Error("Yahoo didn't allow access (403). If this is your league, sign out of Yahoo and sign in again.");
   if (!res.ok) throw new Error(`Yahoo request failed (${res.status})`);
   return (await res.json()).fantasy_content;
 }

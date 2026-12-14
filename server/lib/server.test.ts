@@ -128,6 +128,7 @@ describe("handlers", () => {
     const auth = new URL(start.headers.get("Location")!);
     expect(auth.origin + auth.pathname).toBe("https://api.login.yahoo.com/oauth2/request_auth");
     expect(auth.searchParams.get("client_id")).toBe("client-id");
+    expect(auth.searchParams.get("scope")).toBe("fspt-r");
     const state = auth.searchParams.get("state")!;
     const stateCookie = start.headers.get("Set-Cookie")!.split(";")[0];
     expect(start.headers.get("Set-Cookie")).toMatch(/HttpOnly; Secure; SameSite=Lax/);

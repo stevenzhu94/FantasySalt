@@ -51,7 +51,8 @@ export function YahooLogin({ onLeague }: { onLeague: (leagueId: string) => void 
     return (
       <>
         <p className="error">{state.message}</p>
-        <button onClick={() => setState({ kind: "loading" })}>Try again</button>
+        <button onClick={() => setState({ kind: "loading" })}>Try again</button>{" "}
+        <button className="link" onClick={leave}>Sign out of Yahoo</button>
       </>
     );
   }

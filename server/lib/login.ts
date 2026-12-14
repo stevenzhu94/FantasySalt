@@ -19,6 +19,9 @@ export async function login(request: Request) {
   auth.searchParams.set("client_id", config.clientId);
   auth.searchParams.set("redirect_uri", config.redirectUri);
   auth.searchParams.set("response_type", "code");
+  // Ask for Fantasy Sports read access explicitly. Without a scope, Yahoo grants the app's
+  // default permissions, which may not include fantasy data (the API then answers 403).
+  auth.searchParams.set("scope", "fspt-r");
   auth.searchParams.set("state", state);
 
   return new Response(null, {

@@ -184,10 +184,7 @@ export default function App({ yahooError }: { yahooError?: string }) {
               )}
               {tab === "robbed" && <Robbed key={data.leagueId} teams={data.teams} weeks={weeks} me={me} playoffTeams={data.playoffTeams} />}
               {tab === "awards" && (
-                <Awards
-                  teams={data.teams} weeks={weeks} me={me} season={data.season} league={`${data.name} · ${data.season}`}
-                  playoffTeams={data.playoffTeams}
-                />
+                <Awards teams={data.teams} weeks={weeks} me={me} season={data.season} league={`${data.name} · ${data.season}`} />
               )}
               {tab === "ranks" && (
                 <Ranks teams={data.teams} weeks={weeks} divisions={data.divisions} me={me} view={rankView} onView={setRankView} />

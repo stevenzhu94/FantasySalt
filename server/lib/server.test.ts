@@ -5,6 +5,9 @@ import { isAllowedPath, type Tokens } from "./yahoo.js";
 import { fantasy } from "./fantasy.js";
 import { login } from "./login.js";
 import { callback } from "./callback.js";
+import { config as loginFunction } from "../functions/yahoo-login.js";
+import { config as fantasyFunction } from "../functions/yahoo-fantasy.js";
+import { config as callbackFunction } from "../functions/yahoo-callback.js";
 
 const SECRET = "test-secret-that-is-at-least-32-characters-long";
 const HOUR = 60 * 60 * 1000;
@@ -162,4 +165,14 @@ describe("handlers", () => {
     const res = await login(new Request(`https://api.fantasysalt.com/api/yahoo/login?return=${encodeURIComponent("https://evil.example/")}`));
     expect(res.status).toBe(400);
   });
+});
+
+test("Netlify routes, and per-IP rate limits on sign-in and the Yahoo proxy", () => {
+  expect(loginFunction.path).toBe("/api/yahoo/login");
+  expect(callbackFunction.path).toBe("/api/yahoo/callback");
+  expect(fantasyFunction.path).toBe("/api/yahoo/fantasy");
+  expect(loginFunction.rateLimit).toEqual({ windowLimit: 10, windowSize: 60, aggregateBy: ["ip", "domain"] });
+  // A league load is ~20 requests; the limit must leave room for several.
+  expect(fantasyFunction.rateLimit.windowLimit).toBeGreaterThanOrEqual(100);
+  expect(fantasyFunction.rateLimit.windowSize).toBeLessThanOrEqual(180);
 });

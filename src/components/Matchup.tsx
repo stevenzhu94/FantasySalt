@@ -8,6 +8,7 @@ export function Matchup({
   x, y, weeks, onClose,
 }: { x: Team; y: Team; weeks: Week[]; onClose: () => void }) {
   const rows = useMemo(() => matchupsVersus(x.rosterId, y.rosterId, weeks), [x, y, weeks]);
+  const hasBench = rows.some((r) => r.x.bench !== undefined || r.y.bench !== undefined);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -28,7 +29,9 @@ export function Matchup({
           <h2>{x.name} <span className="muted">vs</span> {y.name}</h2>
           <button className="ghost" onClick={onClose} autoFocus>Close</button>
         </div>
-        <p className="muted small">Each week as if these two teams had played. Bench = points left on the bench.</p>
+        <p className="muted small">
+          Each week as if these two teams had played.{hasBench && " Bench = points left on the bench."}
+        </p>
         <div className="modal-scroll">
           <table className="matchup-table">
             <thead>
@@ -44,11 +47,11 @@ export function Matchup({
                   <td>{r.week}</td>
                   <td className="left">
                     <strong>{pts(r.x.score)}</strong>
-                    <span className="muted small block">bench {pts(r.x.bench)}</span>
+                    {r.x.bench !== undefined && <span className="muted small block">bench {pts(r.x.bench)}</span>}
                   </td>
                   <td className="left">
                     <strong>{pts(r.y.score)}</strong>
-                    <span className="muted small block">bench {pts(r.y.bench)}</span>
+                    {r.y.bench !== undefined && <span className="muted small block">bench {pts(r.y.bench)}</span>}
                   </td>
                 </tr>
               ))}

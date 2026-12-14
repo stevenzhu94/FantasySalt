@@ -68,8 +68,9 @@ export function scheduleSwap(teams: Team[], weeks: Week[]): Record<number, Recor
 
 export interface MatchupRow {
   week: number;
-  x: { score: number; bench: number };
-  y: { score: number; bench: number };
+  /** bench is undefined when the league's source has no bench points (Yahoo). */
+  x: { score: number; bench?: number };
+  y: { score: number; bench?: number };
   result: "win" | "loss" | "tie";
 }
 
@@ -82,8 +83,8 @@ export function matchupsVersus(x: number, y: number, weeks: Week[]): MatchupRow[
     if (a === undefined || b === undefined) continue;
     rows.push({
       week: w.week,
-      x: { score: a, bench: w.bench[x] ?? 0 },
-      y: { score: b, bench: w.bench[y] ?? 0 },
+      x: { score: a, bench: w.bench[x] },
+      y: { score: b, bench: w.bench[y] },
       result: a > b ? "win" : a < b ? "loss" : "tie",
     });
   }

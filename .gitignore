@@ -1,3 +1,8 @@
 node_modules
 dist
 *.tsbuildinfo
+
+# Local environment files (secrets, API overrides). Commit an .env.example instead if one is ever needed.
+.env
+.env.*
+!.env.example

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { loadLeague } from "./league";
 import { rememberEspnLeague } from "./espn";
+import { isYahooKey, YahooSignedOut } from "./yahoo";
 import { DEMO_LEAGUE_ID, demoLeague } from "./demo";
 import { storage } from "./storage";
 import type { LeagueData } from "./types";
@@ -31,11 +32,11 @@ function initialLeague() {
   return location.hash.slice(1) || storage.get("fantasysalt:league") || null;
 }
 
-export default function App() {
+export default function App({ yahooError }: { yahooError?: string }) {
   const [leagueId, setLeagueId] = useState<string | null>(initialLeague);
   const [data, setData] = useState<LeagueData | null>(null);
   const [seasons, setSeasons] = useState<LeagueData["history"]>([]);
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<string | undefined>(yahooError);
   const [me, setMe] = useState<number | null>(null);
   const [through, setThrough] = useState(0);
   const [tab, setTab] = useState<Tab>("me");
@@ -77,7 +78,10 @@ export default function App() {
       },
       (e: Error) => {
         if (cancelled) return;
-        setError(`Couldn't load that league: ${e.message}`);
+        // A Yahoo league needs a Yahoo sign-in: send them to the Yahoo tab to do that.
+        if (isYahooKey(leagueId)) storage.set("fantasysalt:source", "yahoo");
+        if (!(e instanceof YahooSignedOut)) console.error("Loading league failed", leagueId, e);
+        setError(e instanceof YahooSignedOut ? e.message : `Couldn't load that league: ${e.message}`);
         setLeagueId(null);
       },
     );

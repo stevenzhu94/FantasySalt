@@ -3,19 +3,25 @@ import { leaguesForUser, type LeagueSummary } from "../sleeper";
 import { DEMO_LEAGUE_ID } from "../demo";
 import { storage } from "../storage";
 import { EspnError, findEspnLeague, lastEspnLeague } from "../espn";
+import { YahooLogin } from "./YahooLogin";
 
 const USER_KEY = "fantasysalt:user";
 const SOURCE_KEY = "fantasysalt:source";
 
-type Source = "sleeper" | "espn";
+type Source = "sleeper" | "espn" | "yahoo";
 const SOURCES: readonly { id: Source; label: string }[] = [
   { id: "sleeper", label: "Sleeper" },
   { id: "espn", label: "ESPN" },
+  { id: "yahoo", label: "Yahoo" },
 ];
+const isSource = (v: string | null): v is Source => SOURCES.some((s) => s.id === v);
 
 export function Login({ onLeague, error }: { onLeague: (leagueId: string) => void; error?: string }) {
   // The last username looked up on this device, so "Change league" goes straight to that user's leagues.
-  const [source, setSource] = useState<Source>(() => (storage.get(SOURCE_KEY) === "espn" ? "espn" : "sleeper"));
+  const [source, setSource] = useState<Source>(() => {
+    const saved = storage.get(SOURCE_KEY);
+    return isSource(saved) ? saved : "sleeper";
+  });
   const [user, setUser] = useState<string | null>(() => storage.get(USER_KEY));
   const [lastEspn] = useState(lastEspnLeague);
   const [query, setQuery] = useState("");
@@ -109,7 +115,9 @@ export function Login({ onLeague, error }: { onLeague: (leagueId: string) => voi
           </button>
         ))}
       </div>
-      {source === "espn" ? (
+      {source === "yahoo" ? (
+        <YahooLogin onLeague={onLeague} />
+      ) : source === "espn" ? (
         <>
           <p className="muted">
             Enter your ESPN league ID, or paste the link to your league page. The league must be public: in ESPN, a

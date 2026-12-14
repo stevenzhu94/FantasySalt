@@ -341,7 +341,10 @@ export function saltScore(rosterId: number, weeks: Week[]): SaltScore {
   return { score, expected, actual: wins };
 }
 
-export type AwardId = "robbed" | "luckyCharm" | "paperTiger" | "heartbreaker" | "photoFinish" | "punchingBag" | "ironDefense" | "benchWarmer" | "oracle" | "bagelMerchant" | "participation";
+export type AwardId =
+  | "robbed" | "luckyCharm" | "fairAndSquare" | "paperTiger" | "daylightRobbery"
+  | "coinFlip" | "heartbreaker" | "photoFinish" | "heater" | "coldSpell"
+  | "rollercoaster" | "punchingBag" | "ironDefense" | "benchWarmer" | "oracle" | "bagelMerchant" | "participation";
 
 export interface Award {
   id: AwardId;
@@ -351,7 +354,21 @@ export interface Award {
   value: number;
   /** Paper Tiger only: the winner's record and points ranks. */
   ranks?: { record: number; points: number };
+  /** Coin Flip only: the record, when every winner has the same one (7-7 and 6-6-2 are both .500). */
+  record?: Record3;
+  /** Rollercoaster only: the first winner's lowest and highest weekly scores. */
+  range?: { low: number; high: number };
+  /** Daylight Robbery only: the week of the first winner's win. */
+  week?: number;
+  /** Heater and Cold Spell only: the first winner's streak, first and last week. */
+  span?: { from: number; to: number };
 }
+
+/** Shortest win or loss streak that earns Heater or Cold Spell. */
+const STREAK_MIN = 3;
+
+/** Weeks of scores a team needs before Rollercoaster measures its swings. */
+const ROLLERCOASTER_MIN_WEEKS = 3;
 
 /** Games decided by less than this many points count toward Heartbreaker and Photo Finish. */
 export const HEARTBREAK_MARGIN = 5;
@@ -359,17 +376,22 @@ export const HEARTBREAK_MARGIN = 5;
 /**
  * Season superlatives. An award is left out when nobody qualifies: no one short of their
  * scores, no close games, no rank gap of at least 2, or no bench or lineup data (Yahoo).
- * `playoffTeams` (falling back as in `playoffSpots`) decides who is too high in the standings
- * for a Participation Trophy.
+ * Tied teams share an award, and every team named in none gets the Participation Trophy.
  */
-export function saltAwards(teams: Team[], weeks: Week[], playoffTeams?: number): Award[] {
+export function saltAwards(teams: Team[], weeks: Week[]): Award[] {
   const rows = teams.map((t) => {
     const id = t.rosterId;
     let pf = 0, pa = 0, bench = 0, ghosts = 0, closeLosses = 0, closeWins = 0;
-    for (const w of weeks) {
+    const weekly: number[] = [];
+    /** Lowest winning score, and its week. */
+    let cheapest: { score: number; week: number } | undefined;
+    const streak = { win: { len: 0, from: 0 }, loss: { len: 0, from: 0 } };
+    const best = { win: { len: 0, from: 0, to: 0 }, loss: { len: 0, from: 0, to: 0 } };
+    for (const w of [...weeks].sort((a, b) => a.week - b.week)) {
       const mine = w.scores[id];
       if (mine === undefined) continue;
       pf += mine;
+      weekly.push(mine);
       bench += w.bench[id] ?? 0;
       ghosts += w.ghosts?.[id] ?? 0;
       const opp = w.opponents[id];
@@ -378,25 +400,48 @@ export function saltAwards(teams: Team[], weeks: Week[], playoffTeams?: number):
       pa += theirs;
       if (mine < theirs && theirs - mine < HEARTBREAK_MARGIN) closeLosses++;
       if (mine > theirs && mine - theirs < HEARTBREAK_MARGIN) closeWins++;
+      if (mine > theirs && (!cheapest || mine < cheapest.score)) cheapest = { score: mine, week: w.week };
+      // A win extends the win streak and ends the losing one, and the reverse; a tie ends both.
+      for (const kind of ["win", "loss"] as const) {
+        const hit = kind === "win" ? mine > theirs : mine < theirs;
+        if (!hit) { streak[kind].len = 0; continue; }
+        if (streak[kind].len === 0) streak[kind].from = w.week;
+        streak[kind].len++;
+        if (streak[kind].len > best[kind].len) best[kind] = { len: streak[kind].len, from: streak[kind].from, to: w.week };
+      }
     }
     const salt = saltScore(id, weeks);
-    return { id, pf, pa, bench, ghosts, closeLosses, closeWins, luck: salt.actual - salt.expected, pct: winPct(actualRecord(id, weeks)) };
+    const record = actualRecord(id, weeks);
+    const mean = weekly.reduce((a, b) => a + b, 0) / (weekly.length || 1);
+    const spread = Math.sqrt(weekly.reduce((a, b) => a + (b - mean) ** 2, 0) / (weekly.length || 1));
+    return {
+      id, pf, pa, bench, ghosts, closeLosses, closeWins, record, weekly, spread, cheapest, streaks: best,
+      salt: salt.score, luck: salt.actual - salt.expected, pct: winPct(record),
+    };
   });
   type Row = (typeof rows)[number];
   const recordRank = (r: Row) => 1 + rows.filter((o) => o.pct > r.pct || (o.pct === r.pct && o.pf > r.pf)).length;
   const pointsRank = (r: Row) => 1 + rows.filter((o) => o.pf > r.pf).length;
 
   const awards: Award[] = [];
-  /** The rows with the highest `score`, if it reaches `min`. */
+  /** The rows tied for the highest `score` (empty when there are none). */
+  function leaders(candidates: Row[], score: (r: Row) => number): Row[] {
+    if (!candidates.length) return [];
+    const best = Math.max(...candidates.map(score));
+    return candidates.filter((r) => Math.abs(score(r) - best) < 1e-9);
+  }
+  /** Awards every team tied for the highest `score`, if it reaches `min`. */
   function top(id: AwardId, score: (r: Row) => number, min: number, value = score) {
-    const best = Math.max(...rows.map(score));
-    if (!(best >= min)) return;
-    const winners = rows.filter((r) => Math.abs(score(r) - best) < 1e-9);
+    const winners = leaders(rows, score);
+    if (!winners.length || !(score(winners[0]) >= min)) return;
     awards.push({ id, winners: winners.map((r) => r.id), value: value(winners[0]) });
   }
 
   top("robbed", (r) => -r.luck, 0.5, (r) => r.luck);
   top("luckyCharm", (r) => r.luck, 0.5);
+  // Exactly even: only awarded when someone lands right on it.
+  const fair = rows.filter((r) => r.salt === 50 && r.weekly.length > 0);
+  if (fair.length) awards.push({ id: "fairAndSquare", winners: fair.map((r) => r.id), value: 50 });
   // One Paper Tiger: the biggest gap between points rank and standings, ties going to the better record.
   const tiger = rows
     .map((r) => ({ r, gap: pointsRank(r) - recordRank(r), record: recordRank(r) }))
@@ -404,8 +449,35 @@ export function saltAwards(teams: Team[], weeks: Week[], playoffTeams?: number):
   if (tiger && tiger.gap >= 2) {
     awards.push({ id: "paperTiger", winners: [tiger.r.id], value: tiger.gap, ranks: { record: tiger.record, points: pointsRank(tiger.r) } });
   }
+  // Exactly .500, also only when someone lands right on it.
+  const even = rows.filter((r) => r.pct === 0.5 && r.record.wins + r.record.losses + r.record.ties > 0);
+  if (even.length) {
+    const same = even.every((r) => r.record.wins === even[0].record.wins && r.record.ties === even[0].record.ties);
+    awards.push({ id: "coinFlip", winners: even.map((r) => r.id), value: 0.5, ...(same && { record: even[0].record }) });
+  }
   top("heartbreaker", (r) => r.closeLosses, 1);
   top("photoFinish", (r) => r.closeWins, 1);
+  for (const [id, kind] of [["heater", "win"], ["coldSpell", "loss"]] as const) {
+    const runners = leaders(rows, (r) => r.streaks[kind].len);
+    const run = runners[0]?.streaks[kind];
+    if (run && run.len >= STREAK_MIN) {
+      awards.push({ id, winners: runners.map((r) => r.id), value: run.len, span: { from: run.from, to: run.to } });
+    }
+  }
+  // The cheapest win of the season: the lowest score that still won a game.
+  const robbers = leaders(rows.filter((r) => r.cheapest), (r) => -r.cheapest!.score);
+  if (robbers.length) {
+    const c = robbers[0].cheapest!;
+    awards.push({ id: "daylightRobbery", winners: robbers.map((r) => r.id), value: c.score, week: c.week });
+  }
+  // Rollercoaster: the biggest typical swing (standard deviation of weekly scores), not one outlier week.
+  const riders = leaders(rows.filter((r) => r.weekly.length >= ROLLERCOASTER_MIN_WEEKS), (r) => r.spread);
+  if (riders.length) {
+    awards.push({
+      id: "rollercoaster", winners: riders.map((r) => r.id), value: riders[0].spread,
+      range: { low: Math.min(...riders[0].weekly), high: Math.max(...riders[0].weekly) },
+    });
+  }
   top("punchingBag", (r) => r.pa, Number.MIN_VALUE);
   top("ironDefense", (r) => -r.pa, -Infinity, (r) => r.pa);
   if (weeks.some((w) => Object.keys(w.bench).length > 0)) {
@@ -414,11 +486,9 @@ export function saltAwards(teams: Team[], weeks: Week[], playoffTeams?: number):
   }
   if (weeks.some((w) => w.ghosts)) top("bagelMerchant", (r) => r.ghosts, 1);
 
-  // Teams outside the playoff spots that weren't named above get one anyway. Teams in playoff
-  // position are left alone: a contender shouldn't get a consolation prize.
-  const cutoff = playoffSpots(rows.length, playoffTeams);
+  // Every team not named above gets one anyway.
   const named = new Set(awards.flatMap((a) => a.winners));
-  const leftOut = rows.filter((r) => !named.has(r.id) && recordRank(r) > cutoff).map((r) => r.id);
+  const leftOut = rows.filter((r) => !named.has(r.id)).map((r) => r.id);
   if (awards.length > 0 && leftOut.length > 0) awards.push({ id: "participation", winners: leftOut, value: leftOut.length });
   return awards;
 }

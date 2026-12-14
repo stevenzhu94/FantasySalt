@@ -446,6 +446,8 @@ button.rb-row:focus-visible { outline: 2px solid var(--action); outline-offset: 
 }
 .tile:hover { border-color: var(--line-strong); }
 /* Salt Awards: tiles like the Overview's; Most Robbed leads across the full width. */
+.award-group + .award-group { margin-top: 28px; }
+.award-group h3 { margin: 0 0 10px; }
 .awards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 12px; }
 .awards li { display: grid; }
 .awards li.lead { grid-column: 1 / -1; }

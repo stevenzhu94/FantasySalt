@@ -1,16 +1,24 @@
 import { useMemo, useState } from "react";
 import { HEARTBREAK_MARGIN, saltAwards, type Award, type AwardId } from "../stats";
 import type { Team, Week } from "../types";
-import { ordinal } from "../format";
+import { ordinal, showRecord } from "../format";
 import { Icon } from "./Icon";
 import { ShareSheet, type ShareCardData } from "./ShareSheet";
 
 const pts = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const wins = (n: number) => `${Math.abs(n).toFixed(1)} ${Math.abs(n) === 1 ? "win" : "wins"}`;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
-/** Name, the short number for a share card, and the sentence under the winner. */
-const AWARDS: Record<AwardId, { name: string; short: (a: Award) => string; stat: (a: Award) => string }> = {
+interface AwardText {
+  name: string;
+  /** The big number on a share card. */
+  short: (a: Award) => string;
+  /** The sentence under the winner. */
+  stat: (a: Award) => string;
+}
+
+const AWARDS: Record<AwardId, AwardText> = {
   robbed: {
     name: "Most Robbed",
     short: (a) => `−${Math.abs(a.value).toFixed(1)}`,
@@ -20,6 +28,22 @@ const AWARDS: Record<AwardId, { name: string; short: (a: Award) => string; stat:
     name: "Lucky Charm",
     short: (a) => `+${a.value.toFixed(1)}`,
     stat: (a) => `${wins(a.value)} more than their scores earned.`,
+  },
+  fairAndSquare: {
+    name: "Fair and Square",
+    short: () => "50",
+    stat: () => "A Salt Score of exactly 50. Got exactly what their scores earned.",
+  },
+  daylightRobbery: {
+    name: "Daylight Robbery",
+    short: (a) => pts(a.value),
+    // The week only makes sense for a single winner; a shared low score may come from different weeks.
+    stat: (a) => `Won with just ${pts(a.value)} points${a.winners.length === 1 ? ` in week ${a.week}` : ""}, the lowest winning score of the season.`,
+  },
+  coinFlip: {
+    name: "Coin Flip",
+    short: (a) => (a.record ? showRecord(a.record) : ".500"),
+    stat: (a) => `${a.record ? `Went ${showRecord(a.record)}` : "Finished at exactly .500"}. Perfectly balanced.`,
   },
   paperTiger: {
     name: "Paper Tiger",
@@ -35,6 +59,21 @@ const AWARDS: Record<AwardId, { name: string; short: (a: Award) => string; stat:
     name: "Photo Finish",
     short: (a) => String(a.value),
     stat: (a) => `${plural(a.value, "win", "wins")} by under ${HEARTBREAK_MARGIN} points.`,
+  },
+  heater: {
+    name: "Heater",
+    short: (a) => String(a.value),
+    stat: (a) => `Won ${a.value} straight${a.winners.length === 1 ? `, weeks ${a.span!.from}–${a.span!.to}` : ""}.`,
+  },
+  coldSpell: {
+    name: "Cold Spell",
+    short: (a) => String(a.value),
+    stat: (a) => `Lost ${a.value} straight${a.winners.length === 1 ? `, weeks ${a.span!.from}–${a.span!.to}` : ""}.`,
+  },
+  rollercoaster: {
+    name: "Rollercoaster",
+    short: (a) => `±${Math.round(a.value)}`,
+    stat: (a) => `The most up-and-down scores in the league${a.winners.length === 1 ? `, from ${pts(a.range!.low)} to ${pts(a.range!.high)} points` : ""}.`,
   },
   punchingBag: {
     name: "Punching Bag",
@@ -59,7 +98,7 @@ const AWARDS: Record<AwardId, { name: string; short: (a: Award) => string; stat:
   participation: {
     name: "Participation Trophy",
     short: (a) => String(a.value),
-    stat: () => "Outside the playoff spots, and no other award. Thanks for showing up.",
+    stat: () => "No other award. Thanks for showing up.",
   },
   oracle: {
     name: "Oracle",
@@ -68,14 +107,29 @@ const AWARDS: Record<AwardId, { name: string; short: (a: Award) => string; stat:
   },
 };
 
+/** Sections of the awards page, in order. Awards nobody won are skipped, and so is an empty section. */
+const GROUPS: { title: string; ids: AwardId[] }[] = [
+  { title: "Luck", ids: ["robbed", "luckyCharm", "fairAndSquare", "paperTiger", "daylightRobbery"] },
+  { title: "Wins and losses", ids: ["coinFlip", "heartbreaker", "photoFinish", "heater", "coldSpell"] },
+  { title: "Points", ids: ["rollercoaster", "punchingBag", "ironDefense"] },
+  { title: "Lineups", ids: ["benchWarmer", "oracle", "bagelMerchant"] },
+  { title: "Everyone else", ids: ["participation"] },
+];
+
 /**
- * Season superlatives for the whole league, through the chosen week. Most Robbed leads; tap any
- * award to share it, or share them all as one card.
+ * Season superlatives for the whole league, through the chosen week, in sections. Most Robbed
+ * leads; tap any award to share it, or share them all as one card.
  */
 export function Awards({
-  teams, weeks, me, season, league, playoffTeams,
-}: { teams: Team[]; weeks: Week[]; me: number; season: string; league: string; playoffTeams?: number }) {
-  const awards = useMemo(() => saltAwards(teams, weeks, playoffTeams), [teams, weeks, playoffTeams]);
+  teams, weeks, me, season, league,
+}: { teams: Team[]; weeks: Week[]; me: number; season: string; league: string }) {
+  const groups = useMemo(() => {
+    const won = saltAwards(teams, weeks);
+    return GROUPS
+      .map((g) => ({ title: g.title, awards: g.ids.flatMap((id) => won.filter((a) => a.id === id)) }))
+      .filter((g) => g.awards.length > 0);
+  }, [teams, weeks]);
+  const awards = groups.flatMap((g) => g.awards);
   const [share, setShare] = useState<{ title: string; make: (hide: boolean) => ShareCardData } | null>(null);
   const name = (id: number) => teams.find((t) => t.rosterId === id)!.name;
   // "A", "A & B", "A, B & C". With names hidden, everyone but you becomes a count: "Chris & 2 leaguemates".
@@ -132,30 +186,35 @@ export function Awards({
       {awards.length === 0 ? (
         <p className="muted">Too early for awards. Check back after a few more weeks.</p>
       ) : (
-        <ul className="awards">
-          {awards.map((a, i) => {
-            const mine = a.winners.includes(me);
-            return (
-              <li key={a.id} className={i === 0 && a.id === "robbed" ? "lead" : ""}>
-                <button
-                  className={`card tile award${mine ? " mine" : ""}`}
-                  onClick={() => setShare({ title: AWARDS[a.id].name, make: (hide) => awardCard(a, hide) })}
-                  aria-label={`${AWARDS[a.id].name}: ${names(a)}${mine ? " (you)" : ""}. ${AWARDS[a.id].stat(a)} Share this award.`}
-                >
-                  <span className="tile-text">
-                    <span className="tile-label">{AWARDS[a.id].name}</span>
-                    <span className="award-winner">
-                      {names(a)}
-                      {mine && <span className="you-pill">You</span>}
-                    </span>
-                    <span className="tile-note">{AWARDS[a.id].stat(a)}</span>
-                  </span>
-                  <span className="tile-share"><Icon name="share" size={16} /></span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        groups.map((g) => (
+          <section key={g.title} className="award-group" aria-labelledby={`awards-${slug(g.title)}`}>
+            <h3 id={`awards-${slug(g.title)}`}>{g.title}</h3>
+            <ul className="awards">
+              {g.awards.map((a) => {
+                const mine = a.winners.includes(me);
+                return (
+                  <li key={a.id} className={a.id === "robbed" ? "lead" : ""}>
+                    <button
+                      className={`card tile award${mine ? " mine" : ""}`}
+                      onClick={() => setShare({ title: AWARDS[a.id].name, make: (hide) => awardCard(a, hide) })}
+                      aria-label={`${AWARDS[a.id].name}: ${names(a)}${mine ? " (you)" : ""}. ${AWARDS[a.id].stat(a)} Share this award.`}
+                    >
+                      <span className="tile-text">
+                        <span className="tile-label">{AWARDS[a.id].name}</span>
+                        <span className="award-winner">
+                          {names(a)}
+                          {mine && <span className="you-pill">You</span>}
+                        </span>
+                        <span className="tile-note">{AWARDS[a.id].stat(a)}</span>
+                      </span>
+                      <span className="tile-share"><Icon name="share" size={16} /></span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))
       )}
       {share && <ShareSheet title={share.title} league={league} make={share.make} onClose={() => setShare(null)} />}
     </section>

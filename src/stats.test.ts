@@ -196,19 +196,81 @@ describe("saltAwards", () => {
     expect(byId("ironDefense")).toMatchObject({ winners: [3], value: 150 });
     // Every team left 45 points on the bench.
     expect(byId("benchWarmer")?.winners).toEqual([1, 2, 3, 4]);
+    // 1 beats 2 by 3 and 3 beats 4 by 1: both losers share Heartbreaker, both winners Photo Finish.
+    const close: Week[] = [{ week: 1, scores: { 1: 100, 2: 97, 3: 90, 4: 89 }, bench: {}, opponents: { 1: 2, 2: 1, 3: 4, 4: 3 } }];
+    const awards = saltAwards(teams, close);
+    expect(awards.find((a) => a.id === "heartbreaker")?.winners).toEqual([2, 4]);
+    expect(awards.find((a) => a.id === "photoFinish")?.winners).toEqual([1, 3]);
   });
 
-  it("gives a Participation Trophy to teams without another award, outside the playoff spots", () => {
-    // With bench awards every team is named somewhere; without them, teams 1 and 2 aren't.
+  it("gives a Participation Trophy to every team without another award", () => {
+    // Over both weeks every team is named somewhere.
     expect(byId("participation")).toBeUndefined();
-    const noBench = weeks.map((w) => ({ ...w, bench: {} }));
-    const trophy = (playoffTeams?: number) => saltAwards(teams, noBench, playoffTeams).find((a) => a.id === "participation");
-    // Standings: 3, 2, 1, 4. With 2 spots, team 2 is in and only team 1 gets it.
-    expect(trophy(2)).toMatchObject({ winners: [1], value: 1 });
-    expect(trophy(1)).toMatchObject({ winners: [1, 2] });
-    expect(trophy(3)).toBeUndefined();
-    // No league setting: a 4-team league falls back to 3 spots, like the Robbed tab.
-    expect(trophy()).toBeUndefined();
+    // Week 1 alone, no bench data: team 2 is the only team without an award (team 1 has Daylight
+    // Robbery, 3 and 4 Fair and Square and the points awards).
+    const week1 = weeks.slice(0, 1).map((w) => ({ ...w, bench: {} }));
+    expect(saltAwards(teams, week1).find((a) => a.id === "participation")).toMatchObject({ winners: [2], value: 1 });
+  });
+
+  it("gives Fair and Square only to Salt Scores of exactly 50", () => {
+    expect(byId("fairAndSquare")).toBeUndefined();
+    // Week 1 alone: team 3 (all-play 3-0, won) and team 4 (0-3, lost) got exactly what they earned.
+    expect(saltAwards(teams, weeks.slice(0, 1)).find((a) => a.id === "fairAndSquare")).toMatchObject({ winners: [3, 4] });
+  });
+
+  it("gives Coin Flip to every .500 team", () => {
+    expect(byId("coinFlip")).toMatchObject({ winners: [1, 2], record: { wins: 1, losses: 1, ties: 0 } });
+    expect(saltAwards(teams, weeks.slice(0, 1)).find((a) => a.id === "coinFlip")).toBeUndefined();
+    // Different .500 records (1-1 and 0-0-1) share it without naming a record.
+    const mixed: Week[] = [
+      { week: 1, scores: { 1: 100, 2: 90, 3: 95, 4: 95 }, bench: {}, opponents: { 1: 2, 2: 1, 3: 4, 4: 3 } },
+      { week: 2, scores: { 1: 80, 2: 90 }, bench: {}, opponents: { 1: 2, 2: 1 } },
+    ];
+    const coin = saltAwards(teams, mixed).find((a) => a.id === "coinFlip");
+    expect(coin?.winners).toEqual([1, 2, 3, 4]);
+    expect(coin?.record).toBeUndefined();
+    const split: Week[] = [{ week: 1, scores: { 1: 100, 2: 90, 3: 95, 4: 95 }, bench: {}, opponents: { 1: 2, 2: 1, 3: 4, 4: 3 } }];
+    // Team 1 is 1-0, team 2 0-1, teams 3 and 4 tied 0-0-1: both .500 with the same record.
+    expect(saltAwards(teams, split).find((a) => a.id === "coinFlip")).toMatchObject({ winners: [3, 4], record: { wins: 0, losses: 0, ties: 1 } });
+  });
+
+  // Week 3: 1 beats 4 (130-90), 2 beats 3 (110-100).
+  const threeWeeks: Week[] = [
+    ...weeks,
+    { week: 3, scores: { 1: 130, 2: 110, 3: 100, 4: 90 }, bench: {}, opponents: { 1: 4, 4: 1, 2: 3, 3: 2 } },
+  ];
+
+  it("gives Rollercoaster to the widest weekly swings once there are 3 weeks", () => {
+    expect(byId("rollercoaster")).toBeUndefined();
+    // Team 1: 100, 70, 130.
+    expect(saltAwards(teams, threeWeeks).find((a) => a.id === "rollercoaster")).toMatchObject({
+      winners: [1], range: { low: 70, high: 130 },
+    });
+  });
+
+  // 1 wins every week; 2 loses every week. Week 2: 4 beats 2 with 96. Week 3: 3 beats 2 with 88.
+  const streaky: Week[] = [
+    { week: 1, scores: { 1: 110, 2: 100, 3: 90, 4: 80 }, bench: {}, opponents: { 1: 2, 2: 1, 3: 4, 4: 3 } },
+    { week: 2, scores: { 1: 120, 2: 95, 3: 100, 4: 96 }, bench: {}, opponents: { 1: 3, 3: 1, 2: 4, 4: 2 } },
+    { week: 3, scores: { 1: 105, 2: 85, 3: 88, 4: 70 }, bench: {}, opponents: { 1: 4, 4: 1, 2: 3, 3: 2 } },
+  ];
+
+  it("gives Heater and Cold Spell to streaks of 3 or more, with their weeks", () => {
+    const awards = saltAwards(teams, streaky);
+    expect(awards.find((a) => a.id === "heater")).toMatchObject({ winners: [1], value: 3, span: { from: 1, to: 3 } });
+    expect(awards.find((a) => a.id === "coldSpell")).toMatchObject({ winners: [2], value: 3, span: { from: 1, to: 3 } });
+    // Two weeks in, nobody has a 3-game streak.
+    expect(byId("heater")).toBeUndefined();
+    expect(byId("coldSpell")).toBeUndefined();
+  });
+
+  it("ends a streak on a tie", () => {
+    const tied = streaky.map((w) => (w.week === 2 ? { ...w, scores: { ...w.scores, 1: 100 } } : w));
+    expect(saltAwards(teams, tied).find((a) => a.id === "heater")).toBeUndefined();
+  });
+
+  it("gives Daylight Robbery to the lowest winning score", () => {
+    expect(saltAwards(teams, streaky).find((a) => a.id === "daylightRobbery")).toMatchObject({ winners: [3], value: 88, week: 3 });
   });
 
   it("gives Bagel Merchant to the most zero-point starters, only when lineups are known", () => {

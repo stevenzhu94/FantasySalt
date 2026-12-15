@@ -44,7 +44,11 @@ export function captureSignIn(): string | undefined {
     storage.set(SESSION_KEY, session);
     return;
   }
-  return error === "denied" ? "Yahoo sign-in was cancelled." : "Yahoo sign-in didn't work. Please try again.";
+  // "denied" can mean the user tapped Cancel, but Yahoo also sends it when it refuses the
+  // sign-in itself (e.g. the account type or the app's access), so don't say they cancelled.
+  return error === "denied"
+    ? "Yahoo didn't give Fantasy Salt access. If you didn't cancel, make sure you signed in with a Yahoo account (not Google or Facebook), or try again later."
+    : "Yahoo sign-in didn't work. Please try again.";
 }
 
 async function get(path: string): Promise<any> {

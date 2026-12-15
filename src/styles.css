@@ -214,6 +214,11 @@ section > p { margin-top: 0; }
 .segmented { display: inline-flex; gap: 4px; padding: 4px; background: var(--raised); border-radius: 12px; }
 .segmented button { min-height: 36px; border-radius: 9px; padding: 6px 14px; background: transparent; color: var(--muted); font-weight: 500; }
 .segmented button.active { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); }
+/* A choice that isn't available yet: still tappable, to explain why. */
+.segmented button.soon { opacity: 0.6; }
+.segmented button.soon.active { opacity: 1; }
+.soon-tag { margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--raised); color: var(--muted); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; vertical-align: 1px; }
+.segmented button.active .soon-tag { background: var(--bg); }
 .segmented.full { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .segmented.full button { padding: 6px 4px; font-size: 0.85rem; }
 .sub-views { margin-bottom: 4px; }

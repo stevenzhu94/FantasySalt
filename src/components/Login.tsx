@@ -9,10 +9,17 @@ const USER_KEY = "fantasysalt:user";
 const SOURCE_KEY = "fantasysalt:source";
 
 type Source = "sleeper" | "espn" | "yahoo";
-const SOURCES: readonly { id: Source; label: string }[] = [
+
+/**
+ * Yahoo sign-in is paused while Yahoo reviews our Fantasy API access application: meanwhile
+ * Yahoo has been refusing other users' sign-ins (access_denied). Set to true once approved.
+ */
+const YAHOO_OPEN = false;
+
+const SOURCES: readonly { id: Source; label: string; soon?: boolean }[] = [
   { id: "sleeper", label: "Sleeper" },
   { id: "espn", label: "ESPN" },
-  { id: "yahoo", label: "Yahoo" },
+  { id: "yahoo", label: "Yahoo", soon: !YAHOO_OPEN },
 ];
 const isSource = (v: string | null): v is Source => SOURCES.some((s) => s.id === v);
 
@@ -112,12 +119,23 @@ export function Login({ onLeague, error }: { onLeague: (leagueId: string) => voi
     <div className="card login" role="region" aria-label="Find your league">
       <div className="segmented source-pick" role="group" aria-label="League site">
         {SOURCES.map((s) => (
-          <button key={s.id} className={source === s.id ? "active" : ""} aria-pressed={source === s.id} onClick={() => pickSource(s.id)}>
+          <button
+            key={s.id}
+            className={[source === s.id ? "active" : "", s.soon ? "soon" : ""].join(" ").trim()}
+            aria-pressed={source === s.id}
+            onClick={() => pickSource(s.id)}
+          >
             {s.label}
+            {s.soon && <span className="soon-tag">Soon</span>}
           </button>
         ))}
       </div>
-      {source === "yahoo" ? (
+      {source === "yahoo" && !YAHOO_OPEN ? (
+        <p className="muted">
+          Yahoo leagues are coming soon. We're waiting on Yahoo to approve Fantasy Salt's access. In the meantime, Sleeper
+          and ESPN leagues work now.
+        </p>
+      ) : source === "yahoo" ? (
         <YahooLogin onLeague={onLeague} />
       ) : source === "espn" ? (
         <>
@@ -167,7 +185,8 @@ export function Login({ onLeague, error }: { onLeague: (leagueId: string) => voi
         </>
       )}
       {source === "sleeper" && user && busy && <p className="muted">Loading leagues…</p>}
-      {(lookupError || (source === errorSource && error)) && (
+      {/* While Yahoo is paused, its sign-in errors ("Sign in with Yahoo…") have nothing to act on. */}
+      {(lookupError || (source === errorSource && error && (YAHOO_OPEN || source !== "yahoo"))) && (
         <p className="error">{lookupError || error}</p>
       )}
       {source === "sleeper" && leagues && leagues.length > 0 && (

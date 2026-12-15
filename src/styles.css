@@ -3,7 +3,7 @@
 :root {
   color-scheme: dark;
   --bg: #0D0F14;
-  --bar: rgba(15, 18, 24, 0.94);
+  --bar: rgba(15, 18, 24, 0.6);
   --surface: #161A22;
   --raised: #1E2430;
   --ink: #F3F5F8;
@@ -35,7 +35,7 @@
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #F5F6F8;
-  --bar: rgba(255, 255, 255, 0.94);
+  --bar: rgba(255, 255, 255, 0.6);
   --surface: #FFFFFF;
   --raised: #EEF0F4;
   --ink: #12151C;
@@ -482,7 +482,7 @@ button.rb-row:focus-visible { outline: 2px solid var(--action); outline-offset: 
   padding: 8px max(8px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
   padding-top: max(8px, env(safe-area-inset-top));
   background: var(--bar); border-bottom: 1px solid var(--line);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px) saturate(180%); -webkit-backdrop-filter: blur(12px)saturate(180%);
   transform: translateY(-100%); transition: transform 0.2s ease;
 }
 .mini-bar.show { transform: none; }
@@ -633,8 +633,8 @@ button.rb-row:focus-visible { outline: 2px solid var(--action); outline-offset: 
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
     width: auto; margin: 0; border-radius: 0; border-width: 1px 0 0;
     display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
-    padding: 4px max(4px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
-    background: var(--bar); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    padding: 4px max(4px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom) - 10px) max(4px, env(safe-area-inset-left));
+    background: var(--bar); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
   }
   .views button { flex-direction: column; gap: 2px; min-height: var(--nav-h); padding: 6px 0; font-size: 0.7rem; border-radius: 12px; }
   .views button.active { background: var(--raised); color: var(--ink); }

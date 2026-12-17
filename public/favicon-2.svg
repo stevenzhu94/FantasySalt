@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <!-- Alternate icon (not wired up yet): a trophy full of salt with an "FS" plaque. -->
+  <defs>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#C9D3E3"/>
+    </linearGradient>
+  </defs>
+  <rect width="180" height="180" rx="36" fill="#0D0F14"/>
+  <g transform="translate(0 6)">
+    <path d="M50 52 H34 Q30 52 30 58 Q32 86 58 92" fill="none" stroke="#FF8A3D" stroke-width="11" stroke-linecap="round"/>
+    <path d="M130 52 H146 Q150 52 150 58 Q148 86 122 92" fill="none" stroke="#FF8A3D" stroke-width="11" stroke-linecap="round"/>
+    <path d="M46 48 H134 V64 Q134 104 90 110 Q46 104 46 64Z" fill="#FF8A3D"/>
+    <path d="M58 56 V72" stroke="#FFC59A" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+    <path d="M44 50 C62 50 70 16 90 16 C110 16 118 50 136 50Z" fill="url(#s)"/>
+    <rect x="66" y="70" width="48" height="28" rx="4" fill="#0D0F14"/>
+    <!-- "FS" in Space Grotesk Bold, converted to outlines so it renders without the font. -->
+    <path d="M78.41 92V76.6H88.09V79.24H81.32V82.96H87.56V85.6H81.32V92ZM96.51 92.31Q94.72 92.31 93.36 91.67Q92 91.03 91.23 89.84Q90.46 88.66 90.46 86.98V86.37H93.32V86.98Q93.32 88.37 94.17 89.06Q95.03 89.76 96.51 89.76Q98 89.76 98.74 89.16Q99.48 88.57 99.48 87.64Q99.48 87.01 99.11 86.61Q98.75 86.21 98.06 85.96Q97.36 85.71 96.37 85.49L95.87 85.38Q94.28 85.03 93.15 84.49Q92.02 83.95 91.41 83.07Q90.81 82.19 90.81 80.78Q90.81 79.37 91.48 78.37Q92.15 77.37 93.37 76.83Q94.59 76.29 96.24 76.29Q97.89 76.29 99.18 76.85Q100.47 77.41 101.2 78.53Q101.94 79.64 101.94 81.31V81.97H99.08V81.31Q99.08 80.43 98.74 79.89Q98.4 79.35 97.76 79.1Q97.12 78.84 96.24 78.84Q94.92 78.84 94.3 79.34Q93.67 79.83 93.67 80.69Q93.67 81.26 93.97 81.66Q94.26 82.06 94.86 82.32Q95.45 82.58 96.37 82.78L96.88 82.89Q98.53 83.24 99.75 83.79Q100.97 84.34 101.65 85.25Q102.34 86.15 102.34 87.56Q102.34 88.96 101.62 90.03Q100.91 91.1 99.6 91.7Q98.29 92.31 96.51 92.31Z" fill="#FF8A3D"/>
+    <rect x="83" y="108" width="14" height="22" fill="#E0661A"/>
+    <rect x="62" y="128" width="56" height="10" rx="4" fill="#FF8A3D"/>
+    <rect x="54" y="136" width="72" height="14" rx="4" fill="#E0661A"/>
+  </g>
+</svg>

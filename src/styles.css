@@ -129,7 +129,7 @@ input { flex: 1; min-width: 0; }
   padding: 12px 0;
 }
 .topbar h1 { margin: 0; font-size: 1.35rem; display: flex; align-items: center; gap: 8px; }
-.topbar h1 .icon { color: var(--accent); }
+.logo { flex: none; }
 .league-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-left: auto; }
 .league-name { font-weight: 600; }
 /* The avatar fills the chip's height (36px + 1px padding + 1px border = 40px). */
@@ -547,7 +547,6 @@ button.rb-row:focus-visible { outline: 2px solid var(--action); outline-offset: 
 }
 .sc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
 .sc-brand { display: inline-flex; align-items: center; gap: 6px; font-family: var(--display); font-weight: 700; font-size: 15px; }
-.sc-brand .icon { color: #FF8A3D; }
 .sc-league { color: #A0A9B8; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-fill { flex: 1; }
 .sc-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #A0A9B8; }

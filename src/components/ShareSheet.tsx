@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import { toBlob } from "html-to-image";
 import { Icon } from "./Icon";
+import { Logo } from "./Logo";
 import { Sheet } from "./Sheet";
 import { useYahooData, YahooAttribution, YAHOO_ATTRIBUTION } from "./YahooAttribution";
 
@@ -57,7 +58,7 @@ const ShareCard = forwardRef<HTMLDivElement, { card: ShareCardData; format: Excl
     return (
       <div ref={ref} className={`share-card ${format} ${card.tone ?? ""}${card.value.length > 5 ? " long" : ""}`} style={{ width: w, height: h }}>
         <div className="sc-top">
-          <span className="sc-brand"><Icon name="salt" size={18} /> Fantasy Salt</span>
+          <span className="sc-brand"><Logo size={22} /> Fantasy Salt</span>
           {league && <span className="sc-league">{league}</span>}
         </div>
         <div className="sc-fill" />

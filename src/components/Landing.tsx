@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import { demoLeague } from "../demo";
-import { formatRecord, scheduleSwap } from "../stats";
+import { halfWins, scheduleSwap } from "../stats";
+import { showRecord } from "../format";
 import type { Record3 } from "../types";
 import { Login } from "./Login";
-
-const wins = (r: Record3) => r.wins + r.ties / 2;
+import { RecordBar } from "./RecordBars";
 
 /**
  * The demo league's biggest schedule swing: the team whose record improves the most when it
@@ -17,7 +17,7 @@ function biggestSwing() {
   for (const x of teams) {
     const actual = swap[x.rosterId][x.rosterId];
     for (const y of teams) {
-      const gain = wins(swap[x.rosterId][y.rosterId]) - wins(actual);
+      const gain = halfWins(swap[x.rosterId][y.rosterId]) - halfWins(actual);
       if (!best || gain > best.gain) best = { team: x.name, other: y.name, actual, swapped: swap[x.rosterId][y.rosterId], gain };
     }
   }
@@ -26,16 +26,11 @@ function biggestSwing() {
 
 /** A thin win/loss bar with its record, for the example. */
 function SwingBar({ label, rec }: { label: string; rec: Record3 }) {
-  const games = rec.wins + rec.losses + rec.ties || 1;
   return (
     <div className="swing-bar">
       <span className="swing-bar-label">{label}</span>
-      <span className="rb-bar">
-        <span className="rb-win" style={{ width: `${(rec.wins / games) * 100}%` }} />
-        <span className="rb-tie" style={{ width: `${(rec.ties / games) * 100}%` }} />
-        <span className="rb-loss" style={{ width: `${(rec.losses / games) * 100}%` }} />
-      </span>
-      <span className="rb-rec">{formatRecord(rec)}</span>
+      <RecordBar rec={rec} />
+      <span className="rb-rec">{showRecord(rec)}</span>
     </div>
   );
 }
@@ -50,8 +45,8 @@ export function Landing({ onLeague, error }: { onLeague: (leagueId: string) => v
         <p className="muted">See how much of your season came down to luck.</p>
         <p className="landing-example">
           <span className="eyebrow">Example</span> <strong>{ex.team}</strong> went{" "}
-          <span className="nowrap">{formatRecord(ex.actual)}</span>. With {ex.other}'s schedule:{" "}
-          <strong className="good nowrap">{formatRecord(ex.swapped)}</strong>.
+          <span className="nowrap">{showRecord(ex.actual)}</span>. With {ex.other}'s schedule:{" "}
+          <strong className="good nowrap">{showRecord(ex.swapped)}</strong>.
         </p>
         <div className="swing-bars" aria-hidden="true">
           <SwingBar label="Real" rec={ex.actual} />

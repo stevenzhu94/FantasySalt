@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
-import { formatRecord, shakeup, sumRecords, winPct } from "../stats";
+import { shakeup, sumRecords, winPct } from "../stats";
+import { showRecord } from "../format";
 import type { Division, Record3, Team, Week } from "../types";
 import { Matchup } from "./Matchup";
 import { RecordBars, revealTop } from "./RecordBars";
@@ -92,9 +93,9 @@ export function Shakeup({
                 loses to <strong className="bad">{loses}</strong>.
               </p>
               <p className="muted small verdict-sub">
-                Favorite victim: <strong>{best.y.name}</strong> ({formatRecord(best.rec)}) · Toughest:{" "}
-                <strong>{worst.y.name}</strong> ({formatRecord(worst.rec)})
-                {inDivision && <> · Overall vs. the division: <strong>{formatRecord(total)}</strong></>}
+                Favorite victim: <strong>{best.y.name}</strong> ({showRecord(best.rec)}) · Toughest:{" "}
+                <strong>{worst.y.name}</strong> ({showRecord(worst.rec)})
+                {inDivision && <> · Overall vs. the division: <strong>{showRecord(total)}</strong></>}
               </p>
             </div>
           )}

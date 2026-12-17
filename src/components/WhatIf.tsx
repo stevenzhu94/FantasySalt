@@ -2,7 +2,7 @@ import type { Division, Team, Week } from "../types";
 import { ScheduleSwap } from "./ScheduleSwap";
 import { Shakeup } from "./Shakeup";
 
-export const WHAT_IF_VIEWS = [
+const WHAT_IF_VIEWS = [
   { id: "swap", label: "Swap" },
   { id: "shakeup", label: "Shakeup" },
 ] as const;

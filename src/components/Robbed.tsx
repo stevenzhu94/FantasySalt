@@ -15,7 +15,10 @@ function verdict(row: RobbedRow, spots: number, schedules: number): Verdict {
 
 const madeCount = (row: RobbedRow, spots: number) => Object.values(row.seeds).filter((s) => s <= spots).length;
 
-/** The league's playoff size, or a common default when the site didn't say. */
+/**
+ * How many of the league's schedules would put each team in the playoffs. Playoff spots start at
+ * the league's own setting, or a common default when the site didn't say.
+ */
 export function Robbed({
   teams, weeks, me, playoffTeams,
 }: {

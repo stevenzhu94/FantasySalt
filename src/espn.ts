@@ -4,12 +4,13 @@ import { storage } from "./storage";
 // ESPN's fantasy API is unofficial but public: leagues marked "viewable to public" can be read
 // from any browser with no login, and it sends CORS headers for any origin.
 const API = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
-/** ESPN lineup slot for the bench (21 is IR, which doesn't count as bench points). */
+/** ESPN lineup slots: the bench, and injured reserve (neither a starter nor bench). */
 const BENCH_SLOT = 20;
+const IR_SLOT = 21;
 /** Seasons before this live under a different "leagueHistory" endpoint with another shape. */
 const FIRST_SUPPORTED_SEASON = 2018;
 
-/** League keys look like `espn:<leagueId>:<season>`; anything else is a Sleeper league ID. */
+/** League keys look like `espn:<leagueId>:<season>`. */
 const KEY = /^espn:(\d+):(\d{4})$/;
 export const isEspnKey = (key: string) => KEY.test(key);
 export const espnKey = (leagueId: string, season: number | string) => `espn:${leagueId}:${season}`;
@@ -184,9 +185,6 @@ export function benchPoints(matchups: EspnMatchup[]): Record<number, number> {
   return bench;
 }
 
-/** ESPN lineup slot for injured reserve; neither a starter nor bench. */
-const IR_SLOT = 21;
-
 /** Starters per team who scored zero or less. */
 export function ghostStarters(matchups: EspnMatchup[]): Record<number, number> {
   const ghosts: Record<number, number> = {};
@@ -330,27 +328,27 @@ export async function loadEspnLeague(key: string): Promise<LeagueData> {
   const periods = completedRegularSeason(league).map(([p]) => p);
   const spans = league.settings.scheduleSettings.matchupPeriods ?? {};
   const lineups = await Promise.all(
-      periods.map(async (period) => {
-        const scoringPeriods = spans[period] ?? [period];
-        const parts = await Promise.all(
-          scoringPeriods.map((sp) =>
-            get<{ schedule: EspnMatchup[] }>(leagueId, season, `view=mMatchupScore&view=mBoxscore&scoringPeriodId=${sp}`, {
-              schedule: { filterMatchupPeriodIds: { value: [period] } },
-            }),
-          ),
-        );
-        const bench: Record<number, number> = {};
-        const ghosts: Record<number, number> = {};
-        const add = (into: Record<number, number>, from: Record<number, number>) => {
-          for (const [id, n] of Object.entries(from)) into[Number(id)] = (into[Number(id)] ?? 0) + n;
-        };
-        for (const part of parts) {
-          const matchups = part.schedule.filter((m) => m.matchupPeriodId === period);
-          add(bench, benchPoints(matchups));
-          add(ghosts, ghostStarters(matchups));
-        }
-        return { period, bench, ghosts };
-      }),
+    periods.map(async (period) => {
+      const scoringPeriods = spans[period] ?? [period];
+      const parts = await Promise.all(
+        scoringPeriods.map((sp) =>
+          get<{ schedule: EspnMatchup[] }>(leagueId, season, `view=mMatchupScore&view=mBoxscore&scoringPeriodId=${sp}`, {
+            schedule: { filterMatchupPeriodIds: { value: [period] } },
+          }),
+        ),
+      );
+      const bench: Record<number, number> = {};
+      const ghosts: Record<number, number> = {};
+      const add = (into: Record<number, number>, from: Record<number, number>) => {
+        for (const [id, n] of Object.entries(from)) into[Number(id)] = (into[Number(id)] ?? 0) + n;
+      };
+      for (const part of parts) {
+        const matchups = part.schedule.filter((m) => m.matchupPeriodId === period);
+        add(bench, benchPoints(matchups));
+        add(ghosts, ghostStarters(matchups));
+      }
+      return { period, bench, ghosts };
+    }),
   );
   const benchByPeriod = new Map(lineups.map((l) => [l.period, l.bench]));
   const ghostsByPeriod = new Map(lineups.map((l) => [l.period, l.ghosts]));

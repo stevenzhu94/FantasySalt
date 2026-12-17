@@ -248,9 +248,6 @@ export function summary(teams: Team[], weeks: Week[]): SummaryRow[] {
   });
 }
 
-export const formatRecord = (r: Record3) =>
-  r.ties ? `${r.wins}-${r.losses}-${r.ties}` : `${r.wins}-${r.losses}`;
-
 /** Win percentage with ties counted as half a win. */
 export const winPct = (r: Record3) => {
   const games = r.wins + r.losses + r.ties;
@@ -314,10 +311,11 @@ export const sumRecords = (records: Record3[]): Record3 =>
     emptyRecord(),
   );
 
-const halfWins = (r: Record3) => r.wins + r.ties / 2;
+/** Wins with ties counted as half a win. */
+export const halfWins = (r: Record3) => r.wins + r.ties / 2;
 
 /** Points added to the Salt Score per win a team's record is short of what its scores earned. */
-export const SALT_PER_WIN = 10;
+const SALT_PER_WIN = 10;
 
 export interface SaltScore {
   /** 0–100: 50 means the record matches the scores; higher means unluckier. */

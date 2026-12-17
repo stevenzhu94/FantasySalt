@@ -17,11 +17,12 @@ export async function fantasy(request: Request) {
   const cors = corsHeaders(request);
   // Browsers ask first (a preflight) before sending the Authorization header cross-site.
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-  const json = (body: unknown, status: number, extra: Record<string, string> = {}) =>
-    new Response(JSON.stringify(body), {
+  const respond = (body: string, status: number, extra: Record<string, string> = {}) =>
+    new Response(body, {
       status,
       headers: { "Content-Type": "application/json", "Cache-Control": "private, no-store", ...cors, ...extra },
     });
+  const json = (body: unknown, status: number) => respond(JSON.stringify(body), status);
 
   const path = new URL(request.url).searchParams.get("path") ?? "";
   if (!isAllowedPath(path)) return json({ error: "That Yahoo request isn't allowed." }, 400);
@@ -51,10 +52,7 @@ export async function fantasy(request: Request) {
     const extra: Record<string, string> = refreshed
       ? { "X-Yahoo-Session": await seal("session", tokens, secret) }
       : {};
-    return new Response(body, {
-      status: res.status,
-      headers: { "Content-Type": "application/json", "Cache-Control": "private, no-store", ...cors, ...extra },
-    });
+    return respond(body, res.status, extra);
   } catch {
     // A failed refresh means Yahoo revoked access; the user has to sign in again.
     return json({ error: "signed-out" }, 401);

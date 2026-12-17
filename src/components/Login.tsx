@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { leaguesForUser, type LeagueSummary } from "../sleeper";
 import { DEMO_LEAGUE_ID } from "../demo";
-import { storage } from "../storage";
+import { SOURCE_KEY, storage } from "../storage";
 import { EspnError, findEspnLeague, lastEspnLeague } from "../espn";
 import { YahooLogin } from "./YahooLogin";
 
 const USER_KEY = "fantasysalt:user";
-const SOURCE_KEY = "fantasysalt:source";
 
 type Source = "sleeper" | "espn" | "yahoo";
 
@@ -24,7 +23,6 @@ const SOURCES: readonly { id: Source; label: string; soon?: boolean }[] = [
 const isSource = (v: string | null): v is Source => SOURCES.some((s) => s.id === v);
 
 export function Login({ onLeague, error }: { onLeague: (leagueId: string) => void; error?: string }) {
-  // The last username looked up on this device, so "Change league" goes straight to that user's leagues.
   const [source, setSource] = useState<Source>(() => {
     const saved = storage.get(SOURCE_KEY);
     return isSource(saved) ? saved : "sleeper";
@@ -32,6 +30,7 @@ export function Login({ onLeague, error }: { onLeague: (leagueId: string) => voi
   // An `error` from the app (a failed Yahoo sign-in, a league that wouldn't load) is about the tab
   // this opened on, so it isn't shown on the other tabs.
   const [errorSource] = useState(source);
+  // The last username looked up on this device, so "Change league" goes straight to that user's leagues.
   const [user, setUser] = useState<string | null>(() => storage.get(USER_KEY));
   const [lastEspn] = useState(lastEspnLeague);
   const [query, setQuery] = useState("");

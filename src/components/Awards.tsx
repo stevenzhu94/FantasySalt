@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { HEARTBREAK_MARGIN, saltAwards, type Award, type AwardId, type SeasonEnd } from "../stats";
 import type { Team, Week } from "../types";
-import { ordinal, showRecord } from "../format";
+import { ordinal, showRecord, slugify } from "../format";
 import { Icon } from "./Icon";
 import { saltTier } from "./SaltGauge";
 import { ShareSheet, type ShareCardData } from "./ShareSheet";
@@ -9,7 +9,6 @@ import { ShareSheet, type ShareCardData } from "./ShareSheet";
 const pts = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const wins = (n: number) => `${Math.abs(n).toFixed(1)} ${Math.abs(n) === 1 ? "win" : "wins"}`;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 interface AwardText {
@@ -227,8 +226,8 @@ export function Awards({
         <p className="muted">Too early for awards. Check back after a few more weeks.</p>
       ) : (
         groups.map((g) => (
-          <section key={g.title} className="award-group" aria-labelledby={`awards-${slug(g.title)}`}>
-            <h3 id={`awards-${slug(g.title)}`}>{g.title}</h3>
+          <section key={g.title} className="award-group" aria-labelledby={`awards-${slugify(g.title)}`}>
+            <h3 id={`awards-${slugify(g.title)}`}>{g.title}</h3>
             {g.note && <p className="muted small award-group-note">{g.note}</p>}
             <ul className="awards">
               {g.awards.map((a) => {

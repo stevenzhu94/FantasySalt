@@ -1,14 +1,13 @@
 import type { Division, LeagueData, Team, TeamActivity, Week } from "./types";
 import type { LeagueSummary } from "./sleeper";
-import { storage } from "./storage";
+import { SOURCE_KEY, storage } from "./storage";
 
 // Yahoo's API needs a signed-in user and doesn't allow browsers to call it, so requests go
 // through the small Netlify function in /server, which holds the Yahoo client secret.
-export const YAHOO_API = (import.meta.env.VITE_YAHOO_API as string | undefined) ?? "https://api.fantasysalt.com";
+const YAHOO_API = (import.meta.env.VITE_YAHOO_API as string | undefined) ?? "https://api.fantasysalt.com";
 
 /** Sealed session from the server. The browser can't read the Yahoo tokens inside it. */
 const SESSION_KEY = "fantasysalt:yahoo";
-const SOURCE_KEY = "fantasysalt:source";
 
 /** League keys look like `yahoo:449.l.123456` (Yahoo's own game.l.league key). */
 const KEY = /^yahoo:(\d+\.l\.\d+)$/;

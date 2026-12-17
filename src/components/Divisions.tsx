@@ -1,5 +1,6 @@
 import { useMemo, type CSSProperties, type ReactNode } from "react";
-import { allPlayRecord, divisionStrength, formatRecord, winPct, type DivisionStrength } from "../stats";
+import { allPlayRecord, divisionStrength, winPct, type DivisionStrength } from "../stats";
+import { showRecord } from "../format";
 import type { Division, Team, Week } from "../types";
 
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
@@ -12,17 +13,17 @@ const METRICS: { label: string; value: (d: DivisionStrength) => number; show: (d
     show: (d) => (
       <>
         <span className="stat-value">{pct(winPct(d.vsOtherDivisions))}</span>
-        <span className="muted small block">{formatRecord(d.vsOtherDivisions)}</span>
+        <span className="muted small block">{showRecord(d.vsOtherDivisions)}</span>
       </>
     ),
   },
-  { label: "Real cross-division games", value: (d) => winPct(d.crossDivisionGames), show: (d) => formatRecord(d.crossDivisionGames) },
+  { label: "Real cross-division games", value: (d) => winPct(d.crossDivisionGames), show: (d) => showRecord(d.crossDivisionGames) },
   {
     label: "All-play vs. whole league",
     value: (d) => winPct(d.allPlay),
     show: (d) => (
       <>
-        {formatRecord(d.allPlay)}
+        {showRecord(d.allPlay)}
         <span className="muted small block">{pct(winPct(d.allPlay))}</span>
       </>
     ),
@@ -109,7 +110,7 @@ export function Divisions({
                   )}
                 </span>
                 <span className="div-standings-rec">
-                  <strong>{formatRecord(rec)}</strong>
+                  <strong>{showRecord(rec)}</strong>
                   <span className="muted small">{pct(winPct(rec))}</span>
                 </span>
               </li>

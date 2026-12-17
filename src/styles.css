@@ -203,7 +203,7 @@ input { flex: 1; min-width: 0; }
 }
 .views button:hover { color: var(--ink); }
 .views button.active { background: var(--ink); color: var(--bg); font-weight: 600; }
-.views .icon, .views .label-short { display: none; }
+.views .icon { display: none; }
 
 .week-pick { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.85rem; }
 .week-pick select { min-height: 36px; padding: 4px 8px; border-radius: 999px; background: var(--raised); color: var(--ink); }
@@ -638,8 +638,7 @@ button.rb-row:focus-visible { outline: 2px solid var(--action); outline-offset: 
   .views button { flex-direction: column; gap: 2px; min-height: var(--nav-h); padding: 6px 0; font-size: 0.7rem; border-radius: 12px; }
   .views button.active { background: var(--raised); color: var(--ink); }
   .views button:not(.active) { color: var(--muted); }
-  .views .icon, .views .label-short { display: block; }
-  .views .label-long { display: none; }
+  .views .icon { display: block; }
   .view-bar { justify-content: flex-end; margin-bottom: 8px; }
   .view-bar:not(:has(.week-pick)) { display: contents; }
   .topbar h1 { flex: 1; }

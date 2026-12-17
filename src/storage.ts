@@ -1,3 +1,6 @@
+/** Which site's tab "Find your league" opens on (Sleeper when unset). */
+export const SOURCE_KEY = "fantasysalt:source";
+
 /** localStorage that fails quietly, so the app still works where storage is blocked. */
 export const storage = {
   get(key: string) {

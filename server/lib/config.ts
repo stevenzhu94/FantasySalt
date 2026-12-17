@@ -1,4 +1,4 @@
-// All settings come from Vercel environment variables (Project → Settings → Environment Variables).
+// All settings come from the Netlify project's environment variables (see server/README.md).
 // Nothing secret is ever sent to the browser.
 
 function required(name: string): string {

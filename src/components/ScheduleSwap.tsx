@@ -61,7 +61,7 @@ export function ScheduleSwap({ teams, weeks, me }: { teams: Team[]; weeks: Week[
       <div className="section-head">
         <div>
           <h2>Schedule Swap</h2>
-          <p className="muted">Same scores, someone else's opponents. What would the record have been?</p>
+          <p className="muted">Same scores, another team's schedule. What would your record have been?</p>
         </div>
         <TeamSelect teams={teams} value={focus.rosterId} onChange={setFocusId} me={me} />
       </div>

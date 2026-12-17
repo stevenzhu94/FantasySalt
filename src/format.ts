@@ -16,3 +16,6 @@ export const ordinal = (n: number) => {
 };
 
 export const pts = (n: number) => n.toFixed(2);
+
+/** Lowercase, dash-separated text for ids and file names: "Season wrap-up" -> "season-wrap-up". */
+export const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

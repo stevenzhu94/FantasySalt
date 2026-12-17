@@ -102,7 +102,7 @@ export interface LeagueSummary {
   season: string;
 }
 
-export const avatarUrl = (avatar: string | null) =>
+const avatarUrl = (avatar: string | null) =>
   avatar ? `https://sleepercdn.com/avatars/thumbs/${avatar}` : null;
 
 export async function leaguesForUser(username: string): Promise<LeagueSummary[]> {

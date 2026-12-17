@@ -23,7 +23,7 @@ npm test         # unit tests for the stat calculations
 npm run build    # static build in dist/, deployable to GitHub Pages, Netlify, etc.
 ```
 
-Use the **demo league** link on the start screen to try it without a Sleeper league.
+Use **Try an example league** on the start screen to try it without a league of your own.
 
 ## Services
 

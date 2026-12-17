@@ -3,7 +3,7 @@ import { Divisions } from "./Divisions";
 import { RankFrequency } from "./RankFrequency";
 import { Summary } from "./Summary";
 
-export const RANK_VIEWS = [
+const RANK_VIEWS = [
   { id: "weekly", label: "Weekly" },
   { id: "opponent", label: "Opponent" },
   { id: "breakdown", label: "Breakdown" },

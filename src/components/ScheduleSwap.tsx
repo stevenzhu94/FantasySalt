@@ -1,14 +1,10 @@
 import { useMemo, useRef, useState } from "react";
-import { formatRecord, scheduleSwap, winPct } from "../stats";
-import type { Record3, Team, Week } from "../types";
+import { halfWins, scheduleSwap, winPct } from "../stats";
+import type { Team, Week } from "../types";
+import { ordinal, showRecord } from "../format";
 import { RecordBars, revealTop } from "./RecordBars";
 import { TeamSelect } from "./TeamSelect";
 
-const wins = (r: Record3) => r.wins + r.ties / 2;
-const ordinal = (n: number) => {
-  const s = n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th";
-  return `${n}${s}`;
-};
 /** Within a twentieth of a win counts as no luck either way. */
 const luckTone = (n: number) => (n < -0.05 ? "bad" : n > 0.05 ? "good" : "");
 const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(1)}`;
@@ -27,10 +23,10 @@ export function ScheduleSwap({ teams, weeks, me }: { teams: Team[]; weeks: Week[
 
   const schedules = teams
     .map((y) => ({ y, rec: data[focus.rosterId][y.rosterId] }))
-    .sort((a, b) => wins(b.rec) - wins(a.rec) || winPct(b.rec) - winPct(a.rec) || Number(b.y.rosterId === focus.rosterId) - Number(a.y.rosterId === focus.rosterId));
+    .sort((a, b) => halfWins(b.rec) - halfWins(a.rec) || winPct(b.rec) - winPct(a.rec) || Number(b.y.rosterId === focus.rosterId) - Number(a.y.rosterId === focus.rosterId));
   const actual = data[focus.rosterId][focus.rosterId];
   // Ties with the real schedule count in its favor: "5th" means four schedules did strictly better.
-  const actualPlace = 1 + schedules.filter((s) => wins(s.rec) > wins(actual)).length;
+  const actualPlace = 1 + schedules.filter((s) => halfWins(s.rec) > halfWins(actual)).length;
   const best = schedules[0];
   const worst = schedules[schedules.length - 1];
 
@@ -39,8 +35,8 @@ export function ScheduleSwap({ teams, weeks, me }: { teams: Team[]; weeks: Week[
       teams
         .map((x) => {
           const recs = teams.map((y) => data[x.rosterId][y.rosterId]);
-          const avg = recs.reduce((s, r) => s + wins(r), 0) / recs.length;
-          return { x, luck: wins(data[x.rosterId][x.rosterId]) - avg };
+          const avg = recs.reduce((s, r) => s + halfWins(r), 0) / recs.length;
+          return { x, luck: halfWins(data[x.rosterId][x.rosterId]) - avg };
         })
         // Unluckiest first: this is a salt app.
         .sort((a, b) => a.luck - b.luck),
@@ -71,7 +67,7 @@ export function ScheduleSwap({ teams, weeks, me }: { teams: Team[]; weeks: Week[
         <div>
           <div className="card verdict" ref={verdictRef} tabIndex={-1}>
             <p className="verdict-line">
-              With their own schedule, <strong>{focus.name}</strong> went <strong>{formatRecord(actual)}</strong>,{" "}
+              With their own schedule, <strong>{focus.name}</strong> went <strong>{showRecord(actual)}</strong>,{" "}
               {actualPlace === 1 ? (
                 <>the <strong className="good">best</strong></>
               ) : actualPlace === teams.length ? (
@@ -82,8 +78,8 @@ export function ScheduleSwap({ teams, weeks, me }: { teams: Team[]; weeks: Week[
               of {teams.length} schedules.
             </p>
             <p className="muted small verdict-sub">
-              Best: <strong>{owner(best.y)}</strong> ({formatRecord(best.rec)}) · Worst: <strong>{owner(worst.y)}</strong>{" "}
-              ({formatRecord(worst.rec)}) · Schedule luck:{" "}
+              Best: <strong>{owner(best.y)}</strong> ({showRecord(best.rec)}) · Worst: <strong>{owner(worst.y)}</strong>{" "}
+              ({showRecord(worst.rec)}) · Schedule luck:{" "}
               <strong className={luckTone(focusLuck)}>{signed(focusLuck)} wins</strong>
             </p>
           </div>

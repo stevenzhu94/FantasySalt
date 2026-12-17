@@ -4,7 +4,7 @@ import { rememberEspnLeague } from "./espn";
 import { isYahooKey, YahooSignedOut } from "./yahoo";
 import { YahooAttribution, YahooDataContext } from "./components/YahooAttribution";
 import { DEMO_LEAGUE_ID, demoLeague } from "./demo";
-import { storage } from "./storage";
+import { SOURCE_KEY, storage } from "./storage";
 import type { LeagueData } from "./types";
 import { Landing } from "./components/Landing";
 import { TeamPicker } from "./components/TeamPicker";
@@ -18,20 +18,23 @@ import { Icon, type IconName } from "./components/Icon";
 import { Logo } from "./components/Logo";
 
 type Tab = "me" | "whatif" | "robbed" | "awards" | "ranks";
-const TABS: readonly { id: Tab; label: string; short: string; icon: IconName }[] = [
-  { id: "me", label: "Overview", short: "Overview", icon: "overview" },
-  { id: "whatif", label: "What If", short: "What If", icon: "swap" },
-  { id: "robbed", label: "Robbed", short: "Robbed", icon: "trophy" },
-  { id: "awards", label: "Awards", short: "Awards", icon: "medal" },
-  { id: "ranks", label: "Ranks", short: "Ranks", icon: "ranks" },
+const TABS: readonly { id: Tab; label: string; icon: IconName }[] = [
+  { id: "me", label: "Overview", icon: "overview" },
+  { id: "whatif", label: "What If", icon: "swap" },
+  { id: "robbed", label: "Robbed", icon: "trophy" },
+  { id: "awards", label: "Awards", icon: "medal" },
+  { id: "ranks", label: "Ranks", icon: "ranks" },
 ];
 type Theme = "light";
 
+const LEAGUE_KEY = "fantasysalt:league";
+/** Also read by the inline script in index.html. */
+const THEME_KEY = "fantasysalt:theme";
 const teamKey = (leagueId: string) => `fantasysalt:team:${leagueId}`;
 
 /** League ID from a shared link (#123…) or the last league used on this device. */
 function initialLeague() {
-  return location.hash.slice(1) || storage.get("fantasysalt:league") || null;
+  return location.hash.slice(1) || storage.get(LEAGUE_KEY) || null;
 }
 
 export default function App({ yahooError }: { yahooError?: string }) {
@@ -45,13 +48,13 @@ export default function App({ yahooError }: { yahooError?: string }) {
   const [rankView, setRankView] = useState<RankView>("weekly");
   const [whatIfView, setWhatIfView] = useState<WhatIfView>("swap");
   // index.html applies a saved light theme before first paint; this keeps it in sync after toggles.
-  const [theme, setTheme] = useState<Theme | null>(() => (storage.get("fantasysalt:theme") === "light" ? "light" : null));
+  const [theme, setTheme] = useState<Theme | null>(() => (storage.get(THEME_KEY) === "light" ? "light" : null));
 
   useEffect(() => {
     if (theme) document.documentElement.dataset.theme = theme;
     else delete document.documentElement.dataset.theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#F5F6F8" : "#0D0F14");
-    storage.set("fantasysalt:theme", theme);
+    storage.set(THEME_KEY, theme);
   }, [theme]);
 
   // Dark unless the user has switched to light; the system setting is ignored.
@@ -59,7 +62,7 @@ export default function App({ yahooError }: { yahooError?: string }) {
 
   useEffect(() => {
     history.replaceState(null, "", leagueId ? `#${leagueId}` : location.pathname);
-    storage.set("fantasysalt:league", leagueId);
+    storage.set(LEAGUE_KEY, leagueId);
     if (!leagueId) return;
     let cancelled = false;
     setError(undefined);
@@ -82,7 +85,7 @@ export default function App({ yahooError }: { yahooError?: string }) {
       (e: Error) => {
         if (cancelled) return;
         // A Yahoo league needs a Yahoo sign-in: send them to the Yahoo tab to do that.
-        if (isYahooKey(leagueId)) storage.set("fantasysalt:source", "yahoo");
+        if (isYahooKey(leagueId)) storage.set(SOURCE_KEY, "yahoo");
         if (!(e instanceof YahooSignedOut)) console.error("Loading league failed", leagueId, e);
         setError(e instanceof YahooSignedOut ? e.message : `Couldn't load that league: ${e.message}`);
         setLeagueId(null);
@@ -179,8 +182,7 @@ export default function App({ yahooError }: { yahooError?: string }) {
                     onClick={() => { setTab(t.id); window.scrollTo({ top: 0 }); }}
                   >
                     <Icon name={t.icon} size={22} />
-                    <span className="label-long">{t.label}</span>
-                    <span className="label-short">{t.short}</span>
+                    <span>{t.label}</span>
                   </button>
                 ))}
               </nav>

@@ -3,7 +3,7 @@ import {
   actualRecord, allPlayRecord, rankFrequency, saltScore, scheduleSwap, shakeup, summary, winPct,
 } from "../stats";
 import type { Record3, Team, Week } from "../types";
-import { ordinal, showRecord, signedPct } from "../format";
+import { ordinal, showRecord, signedPct, slugify } from "../format";
 import { Avatar } from "./Avatar";
 import { Icon } from "./Icon";
 import { Matchup } from "./Matchup";
@@ -29,8 +29,6 @@ function extremes(entries: [Team, Record3][]) {
   const sorted = [...entries].sort((a, b) => winPct(b[1]) - winPct(a[1]));
   return { best: sorted[0], worst: sorted[sorted.length - 1] };
 }
-
-const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 export function Overview({
   teams, weeks, me, league, weekPicker,

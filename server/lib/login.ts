@@ -1,5 +1,5 @@
 import { config, LOGIN_COOKIE, LOGIN_MAX_AGE_MS } from "./config.js";
-import { cookie, isAllowedReturn } from "./http.js";
+import { cookie, isAllowedReturn, redirect } from "./http.js";
 import { b64url, seal } from "./session.js";
 import { AUTH_URL } from "./yahoo.js";
 
@@ -24,12 +24,5 @@ export async function login(request: Request) {
   auth.searchParams.set("scope", "fspt-r");
   auth.searchParams.set("state", state);
 
-  return new Response(null, {
-    status: 302,
-    headers: {
-      Location: auth.toString(),
-      "Set-Cookie": cookie(LOGIN_COOKIE, sealed, LOGIN_MAX_AGE_MS / 1000),
-      "Cache-Control": "no-store",
-    },
-  });
+  return redirect(auth.toString(), { "Set-Cookie": cookie(LOGIN_COOKIE, sealed, LOGIN_MAX_AGE_MS / 1000) });
 }

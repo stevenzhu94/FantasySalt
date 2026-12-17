@@ -1,8 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { matchupsVersus } from "../stats";
 import type { Team, Week } from "../types";
-
-const pts = (n: number) => n.toFixed(2);
+import { pts } from "../format";
 
 export function Matchup({
   x, y, weeks, onClose,

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { formatRecord } from "../stats";
+import { showRecord } from "../format";
 import type { Record3 } from "../types";
 
-export interface RecordBarRow {
+interface RecordBarRow {
   id: number;
   label: ReactNode;
   /** Plain-text name for screen readers and the button label. */
@@ -17,6 +17,18 @@ export interface RecordBarRow {
   onPick?: () => void;
   /** What tapping the row does, for screen readers. */
   pickLabel?: string;
+}
+
+/** A 100% bar split into wins (blue), ties (gray) and losses (orange). Decorative. */
+export function RecordBar({ rec }: { rec: Record3 }) {
+  const games = rec.wins + rec.losses + rec.ties || 1;
+  return (
+    <span className="rb-bar" aria-hidden="true">
+      <span className="rb-win" style={{ width: `${(rec.wins / games) * 100}%` }} />
+      <span className="rb-tie" style={{ width: `${(rec.ties / games) * 100}%` }} />
+      <span className="rb-loss" style={{ width: `${(rec.losses / games) * 100}%` }} />
+    </span>
+  );
 }
 
 /**
@@ -40,16 +52,11 @@ export function RecordBars({
       </div>
       <ol className="card record-bars">
         {rows.map((r) => {
-          const games = r.rec.wins + r.rec.losses + r.rec.ties || 1;
-          const text = r.recText ?? formatRecord(r.rec);
+          const text = r.recText ?? showRecord(r.rec);
           const body = (
             <>
               <span className="rb-name">{r.label}</span>
-              <span className="rb-bar" aria-hidden="true">
-                <span className="rb-win" style={{ width: `${(r.rec.wins / games) * 100}%` }} />
-                <span className="rb-tie" style={{ width: `${(r.rec.ties / games) * 100}%` }} />
-                <span className="rb-loss" style={{ width: `${(r.rec.losses / games) * 100}%` }} />
-              </span>
+              <RecordBar rec={r.rec} />
               <span className="rb-rec">
                 {text}
                 {r.note && <span className="muted small block">{r.note}</span>}

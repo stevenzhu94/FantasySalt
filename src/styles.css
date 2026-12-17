@@ -601,7 +601,7 @@ button.rb-row:focus-visible { outline: 2px solid var(--action); outline-offset: 
 @media (max-width: 640px) {
   .landing { margin: 8px auto; }
   .landing-title { font-size: 1.4rem; }
-  .rb-row { grid-template-columns: minmax(70px, 36%) 1fr auto; gap: 8px; padding: 8px 12px; }
+  .rb-row { grid-template-columns: minmax(70px, 36%) 1fr 72px; gap: 8px; padding: 8px 12px; }
   .view-controls { width: 100%; }
   .rank-cards { grid-template-columns: 1fr; gap: 8px; }
   .div-metric .stat-value { font-size: 1.25rem; }

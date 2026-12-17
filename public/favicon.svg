@@ -1,11 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
-  <rect width="180" height="180" rx="36" fill="#0D0F14"/>
-  <path d="M60 58 Q60 30 90 30 Q120 30 120 58 Z" fill="#FF8A3D"/>
-  <rect x="54" y="54" width="72" height="12" rx="4" fill="#E0661A"/>
-  <circle cx="80" cy="44" r="3.2" fill="#0D0F14"/>
-  <circle cx="90" cy="40" r="3.2" fill="#0D0F14"/>
-  <circle cx="100" cy="44" r="3.2" fill="#0D0F14"/>
-  <path d="M60 66 H120 L128 146 Q129 154 120 154 H60 Q51 154 52 146 Z" fill="#F5F6F8"/>
-  <path d="M56 108 Q90 100 124 108 L127 146 Q128 152 120 152 H60 Q52 152 53 146 Z" fill="#D9DEE8"/>
-  <rect x="66" y="76" width="7" height="58" rx="3.5" fill="#FFFFFF" opacity=".9"/>
+  <defs>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#C9D3E3"/>
+    </linearGradient>
+  </defs>
+  <rect width="180" height="180" rx="36" fill="#0F1B2D"/>
+  <rect x="28" y="90" width="124" height="22" rx="11" fill="#E8742A"/>
+  <rect x="28" y="90" width="48" height="22" rx="11" fill="#5B97F2"/>
+  <rect x="28" y="124" width="124" height="22" rx="11" fill="#E8742A"/>
+  <rect x="28" y="124" width="94" height="22" rx="11" fill="#5B97F2"/>
+  <!-- Salt pile: its base runs along the top bar and down its rounded end (centre 141,101, r 11). -->
+  <path d="M60 90 C86 90 92 42 112 42 C128 42 134 76 148.8 93.2 A11 11 0 0 0 141 90 Z" fill="url(#s)"/>
 </svg>

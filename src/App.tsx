@@ -15,6 +15,7 @@ import { Ranks, type RankView } from "./components/Ranks";
 import { Robbed } from "./components/Robbed";
 import { Avatar } from "./components/Avatar";
 import { Icon, type IconName } from "./components/Icon";
+import { Logo } from "./components/Logo";
 
 type Tab = "me" | "whatif" | "robbed" | "awards" | "ranks";
 const TABS: readonly { id: Tab; label: string; short: string; icon: IconName }[] = [
@@ -130,7 +131,7 @@ export default function App({ yahooError }: { yahooError?: string }) {
     <YahooDataContext.Provider value={yahooData}>
     <div className="app">
       <header className="topbar">
-        <h1><Icon name="salt" size={22} /> Fantasy Salt</h1>
+        <h1><Logo size={28} /> Fantasy Salt</h1>
         <div className="league-meta">
           {data && !loading && (
             <>

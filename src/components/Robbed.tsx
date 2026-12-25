@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { playoffSpots, robbed, type RobbedRow } from "../stats";
-import type { Team, Week } from "../types";
+import type { Division, Team, Week } from "../types";
 
 type Verdict = { label: string; cls: "win" | "loss" | "" };
 
@@ -17,17 +17,23 @@ const madeCount = (row: RobbedRow, spots: number) => Object.values(row.seeds).fi
 
 /**
  * How many of the league's schedules would put each team in the playoffs. Playoff spots start at
- * the league's own setting, or a common default when the site didn't say.
+ * the league's own setting, or a common default when the site didn't say. In leagues with
+ * divisions, the division winners take the top seeds unless that's switched off: many leagues
+ * seed that way, and the sites' settings for it can't be read reliably.
  */
 export function Robbed({
-  teams, weeks, me, playoffTeams,
+  teams, weeks, divisions, me, playoffTeams,
 }: {
   teams: Team[];
   weeks: Week[];
+  divisions: Division[];
   me: number;
   playoffTeams?: number;
 }) {
-  const rows = useMemo(() => robbed(teams, weeks), [teams, weeks]);
+  const hasDivisions = divisions.length > 0;
+  const [winnersFirst, setWinnersFirst] = useState(hasDivisions);
+  const divisionWinnersFirst = hasDivisions && winnersFirst;
+  const rows = useMemo(() => robbed(teams, weeks, divisionWinnersFirst), [teams, weeks, divisionWinnersFirst]);
   const [spots, setSpots] = useState(() => playoffSpots(teams.length, playoffTeams));
   const names = new Map(teams.map((t) => [t.rosterId, t.name]));
   const n = teams.length;
@@ -46,16 +52,31 @@ export function Robbed({
         <div>
           <h2>Robbed</h2>
           <p className="muted">
-            How many of the league's schedules would have put each team in the playoffs. Seeded by record, then
-            points scored.
+            How many of the league's schedules would have put each team in the playoffs.{" "}
+            {divisionWinnersFirst
+              ? "Division winners take the top seeds, then everyone else follows. Seeded by record, then points scored."
+              : "Seeded by record, then points scored."}
           </p>
         </div>
-        <label className="week-pick">
-          <span>Playoff spots</span>
-          <select value={spots} onChange={(e) => setSpots(Number(e.target.value))} aria-label="Playoff spots">
-            {Array.from({ length: n - 1 }, (_, i) => i + 1).map((k) => <option key={k} value={k}>{k}</option>)}
-          </select>
-        </label>
+        <div className="view-controls">
+          <label className="week-pick">
+            <span>Playoff spots</span>
+            <select value={spots} onChange={(e) => setSpots(Number(e.target.value))} aria-label="Playoff spots">
+              {Array.from({ length: n - 1 }, (_, i) => i + 1).map((k) => <option key={k} value={k}>{k}</option>)}
+            </select>
+          </label>
+          {hasDivisions && (
+            <label className="week-pick">
+              <span>Division winners first</span>
+              <input
+                type="checkbox"
+                className="switch"
+                checked={winnersFirst}
+                onChange={(e) => setWinnersFirst(e.target.checked)}
+              />
+            </label>
+          )}
+        </div>
       </div>
 
       <div className="card scroll robbed-table">

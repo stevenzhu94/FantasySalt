@@ -85,6 +85,29 @@ describe("robbed", () => {
     expect(row.seeds[1]).toBe(row.actualSeed);
   });
 
+  // Divisions {1, 4} and {2, 3}.
+  const split = teams.map((t) => ({ ...t, division: t.rosterId === 1 || t.rosterId === 4 ? 1 : 2 }));
+  const realSeeds = (t: Team[], first: boolean) =>
+    Object.fromEntries(robbed(t, weeks, first).map((r) => [r.rosterId, r.actualSeed]));
+
+  it("can give division winners the top seeds", () => {
+    // By record: 3, 2, 1, 4. Team 1 (1-1, 170 pts) wins division 1, so it jumps team 2 (1-1, 200 pts).
+    expect(realSeeds(split, false)).toEqual({ 3: 1, 2: 2, 1: 3, 4: 4 });
+    expect(realSeeds(split, true)).toEqual({ 3: 1, 1: 2, 2: 3, 4: 4 });
+  });
+
+  it("re-picks the division winners in every swapped schedule", () => {
+    // Teams 1 and 2 trade: everyone goes 1-1 and points decide (3: 215, 2: 200, 4: 175, 1: 170).
+    // Team 4 (175) now wins division 1 instead of team 1 and takes the 2 seed, so team 2 drops to 3.
+    const row = (id: number) => robbed(split, weeks, true).find((r) => r.rosterId === id)!;
+    expect(row(2).seeds[1]).toBe(3);
+    expect(row(1).seeds[2]).toBe(4);
+  });
+
+  it("ignores division winners when teams have no divisions", () => {
+    expect(realSeeds(teams, true)).toEqual(realSeeds(teams, false));
+  });
+
   it("gives every team a different real seed", () => {
     const { teams: t, weeks: w } = demoLeague();
     const seeds = robbed(t, w).map((r) => r.actualSeed).sort((a, b) => a - b);

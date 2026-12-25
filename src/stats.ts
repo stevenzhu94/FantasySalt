@@ -68,12 +68,26 @@ export function scheduleSwap(teams: Team[], weeks: Week[]): Record<number, Recor
 
 /**
  * Playoff seeds from records: best win % first (ties count half), then most points scored.
- * Real leagues may also seed division winners first; that isn't modeled.
+ * With `divisionWinnersFirst`, the best team in each division takes the top seeds (ordered the
+ * same way among themselves), and everyone else follows. Teams without a division can't win one.
  */
-function seedOrder(teams: Team[], records: Map<number, Record3>, points: Map<number, number>): number[] {
-  return teams
+function seedOrder(
+  teams: Team[], records: Map<number, Record3>, points: Map<number, number>, divisionWinnersFirst = false,
+): number[] {
+  const order = teams
     .map((t) => t.rosterId)
     .sort((a, b) => winPct(records.get(b)!) - winPct(records.get(a)!) || points.get(b)! - points.get(a)!);
+  if (!divisionWinnersFirst) return order;
+  const divisionOf = new Map(teams.map((t) => [t.rosterId, t.division]));
+  const seen = new Set<number>();
+  // `order` is best first, so the first team seen from each division is its winner.
+  const winners = order.filter((id) => {
+    const d = divisionOf.get(id);
+    if (d === undefined || seen.has(d)) return false;
+    seen.add(d);
+    return true;
+  });
+  return [...winners, ...order.filter((id) => !winners.includes(id))];
 }
 
 /**
@@ -97,8 +111,9 @@ export interface RobbedRow {
  * Robbed: for every team x and every schedule y, x and y trade schedules (as in Schedule Swap,
  * so y gets x's) and the whole league is re-seeded. Everyone else's games against x or y change
  * opponent too, so each scenario is a complete, consistent season. y = x is the real season.
+ * With `divisionWinnersFirst`, each scenario's division winners take the top seeds.
  */
-export function robbed(teams: Team[], weeks: Week[]): RobbedRow[] {
+export function robbed(teams: Team[], weeks: Week[], divisionWinnersFirst = false): RobbedRow[] {
   const points = new Map(teams.map((t) => [t.rosterId, 0]));
   for (const w of weeks) {
     for (const t of teams) points.set(t.rosterId, points.get(t.rosterId)! + (w.scores[t.rosterId] ?? 0));
@@ -118,7 +133,7 @@ export function robbed(teams: Team[], weeks: Week[]): RobbedRow[] {
           tally(records.get(t.rosterId)!, mine, theirs);
         }
       }
-      seeds[y.rosterId] = seedOrder(teams, records, points).indexOf(x.rosterId) + 1;
+      seeds[y.rosterId] = seedOrder(teams, records, points, divisionWinnersFirst).indexOf(x.rosterId) + 1;
     }
     return { rosterId: x.rosterId, actualSeed: seeds[x.rosterId], seeds };
   });
